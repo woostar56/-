@@ -1,0 +1,2611 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>다그닥 앙코르</title>
+<style>
+/* =========================
+   1. DESIGN TOKENS & RESET
+   ========================= */
+:root {
+  --bg: #0f141e;
+  --bg-elev: #171e2c;
+  --bg-card: #1d2638;
+  --bg-card-2: #242f46;
+  --border: rgba(255,255,255,0.11);
+  --border-strong: rgba(255,255,255,0.22);
+  --text: #f4f7fc;
+  --text-dim: #a3b1cc;
+  --text-muted: #70809e;
+  --accent: #f5b942;
+  --accent-2: #ff6b4a;
+  --good: #34d399;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --info: #38bdf8;
+  --silver: #cbd5e1;
+  --gold: #facc15;
+  --prism: #e879f9;
+  --slot-0: #38bdf8;
+  --slot-1: #fb7185;
+  --slot-2: #34d399;
+  --slot-3: #facc15;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 12px 34px rgba(0,0,0,0.42);
+  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  background: radial-gradient(circle at 20% 0%, #1c2740 0%, #0f141e 55%, #0a0d14 100%);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select, textarea {
+  font-family: inherit;
+  color: inherit;
+  outline: none;
+}
+button { cursor: pointer; border: none; background: none; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); border-radius: 99px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+
+/* =========================
+   2. HEADER & STICKY BAR
+   ========================= */
+#appHeader {
+  position: sticky; top: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px;
+  background: rgba(15,20,30,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 900; font-size: 17px; letter-spacing: -0.02em;
+}
+.brand-badge {
+  background: linear-gradient(135deg, #f5b942, #ff6b4a);
+  color: #16100a; font-size: 11px; font-weight: 900;
+  padding: 2px 7px; border-radius: 99px;
+}
+.header-actions {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.pill-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 11px; border-radius: 99px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  font-size: 12px; font-weight: 700;
+  transition: transform .12s, background .15s, border-color .15s;
+}
+.pill-btn:hover { background: var(--bg-card-2); border-color: var(--border-strong); transform: translateY(-1px); }
+.pill-btn:active { transform: translateY(0); }
+.pill-btn.active { background: rgba(245,185,66,0.2); border-color: var(--accent); color: var(--accent); }
+.room-chip {
+  font-size: 12px; font-weight: 800; color: var(--accent);
+  padding: 4px 10px; border-radius: 99px;
+  background: rgba(245,185,66,0.12); border: 1px solid rgba(245,185,66,0.35);
+}
+
+/* Persistent My Horse Bar */
+#myHorseBar {
+  position: sticky; top: 53px; z-index: 50;
+  background: rgba(20,27,40,0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 14px;
+  transition: all .2s ease;
+}
+#myHorseBar.hidden { display: none; }
+.mhb-top {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.mhb-avatar {
+  width: 46px; height: 46px; border-radius: 12px;
+  background: #101622; border: 2px solid var(--accent);
+  flex-shrink: 0;
+}
+.mhb-info { flex: 1; min-width: 180px; }
+.mhb-name-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.mhb-name { font-size: 15px; font-weight: 900; }
+.style-badge {
+  font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+  background: rgba(56,189,248,0.18); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4);
+}
+.style-badge.lead { background: rgba(251,113,133,0.18); color: #fda4af; border-color: rgba(251,113,133,0.4); }
+.style-badge.chase { background: rgba(251,191,36,0.18); color: #fde047; border-color: rgba(251,191,36,0.4); }
+.style-badge.mid { background: rgba(52,211,153,0.18); color: #6ee7b7; border-color: rgba(52,211,153,0.4); }
+.style-badge.late { background: rgba(192,132,252,0.18); color: #d8b4fe; border-color: rgba(192,132,252,0.4); }
+.mhb-sub { font-size: 11.5px; color: var(--text-dim); margin-top: 2px; }
+.mhb-toggle {
+  font-size: 11px; padding: 4px 10px; border-radius: 8px;
+  background: var(--bg-card-2); border: 1px solid var(--border); color: var(--text-dim);
+}
+.mhb-details {
+  margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
+  display: grid; grid-template-columns: 1.2fr 1fr 1.3fr; gap: 10px;
+}
+#myHorseBar.compact .mhb-details { display: none; }
+.mhb-box {
+  background: rgba(10,14,22,0.48); border: 1px solid var(--border);
+  border-radius: 10px; padding: 7px 10px;
+}
+.mhb-box-title { font-size: 10.5px; font-weight: 800; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+.mhb-stats-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center;
+}
+.mhb-stat {
+  background: rgba(255,255,255,0.04); border-radius: 7px; padding: 4px 2px;
+}
+.mhb-stat .lbl { font-size: 10px; color: var(--text-dim); display: block; }
+.mhb-stat .val { font-size: 13px; font-weight: 900; color: #fff; }
+.terrain-2x2 {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+}
+.t-cell {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; padding: 3px 6px; border-radius: 6px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+}
+.grade-S { color: #fde047; font-weight: 900; }
+.grade-A { color: #6ee7b7; font-weight: 900; }
+.grade-B { color: #cbd5e1; font-weight: 800; }
+.grade-C { color: #fca5a5; font-weight: 800; }
+.aug-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.aug-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+  border: 1px solid var(--border); background: rgba(255,255,255,0.06);
+  transition: transform .18s, box-shadow .18s;
+}
+.aug-chip.silver { border-color: rgba(203,213,225,0.5); color: #e2e8f0; }
+.aug-chip.gold { border-color: rgba(250,204,21,0.6); color: #fef08a; background: rgba(250,204,21,0.1); }
+.aug-chip.prism { border-color: rgba(232,121,249,0.7); color: #f5d0fe; background: linear-gradient(90deg, rgba(232,121,249,0.18), rgba(56,189,248,0.18)); }
+.aug-chip.pulse { transform: scale(1.16); box-shadow: 0 0 14px rgba(250,204,21,0.75); }
+.aug-cnt { font-size: 10px; background: rgba(0,0,0,0.45); padding: 1px 5px; border-radius: 99px; color: var(--accent); }
+
+/* =========================
+   3. MAIN CONTAINER & SCREENS
+   ========================= */
+#main {
+  max-width: 1180px; margin: 0 auto; padding: 14px; padding-bottom: 92px;
+}
+.screen { display: none; animation: fadeIn .22s ease; }
+.screen.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.card {
+  background: linear-gradient(180deg, rgba(29,38,56,0.95), rgba(21,28,42,0.95));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+.card-title {
+  font-size: 16px; font-weight: 900; margin-bottom: 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 16px; border-radius: 12px;
+  font-size: 13.5px; font-weight: 800;
+  background: var(--bg-card-2); border: 1px solid var(--border-strong);
+  transition: transform .12s, filter .15s, background .15s;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary {
+  background: linear-gradient(135deg, #f5b942, #ff7b3b);
+  color: #190e04; border: none; box-shadow: 0 6px 20px rgba(245,185,66,0.28);
+}
+.btn-blue {
+  background: linear-gradient(135deg, #38bdf8, #3b82f6);
+  color: #061322; border: none;
+}
+.btn-green {
+  background: linear-gradient(135deg, #34d399, #10b981);
+  color: #041d14; border: none;
+}
+.btn-danger {
+  background: rgba(248,113,113,0.18); color: #fecaca; border: 1px solid rgba(248,113,113,0.45);
+}
+.btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+
+.input {
+  width: 100%; padding: 9px 12px; border-radius: 10px;
+  background: #0f1522; border: 1px solid var(--border-strong);
+  font-size: 13.5px; color: var(--text);
+}
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245,185,66,0.18); }
+
+/* Lobby Layout */
+.hero-banner {
+  text-align: center; padding: 24px 16px 18px; margin-bottom: 14px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 0%, rgba(245,185,66,0.22), rgba(29,38,56,0.85) 68%);
+  border: 1px solid rgba(245,185,66,0.28);
+}
+.hero-banner h1 { font-size: clamp(26px, 5vw, 40px); font-weight: 900; letter-spacing: -0.03em; }
+.hero-banner h1 span { color: var(--accent); }
+.hero-banner p { color: var(--text-dim); margin-top: 6px; font-size: 13.5px; }
+.lobby-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.player-list { display: grid; gap: 8px; margin: 10px 0; }
+.player-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 12px; border-radius: 11px;
+  background: rgba(12,17,28,0.65); border: 1px solid var(--border);
+}
+.slot-dot { width: 12px; height: 12px; border-radius: 99px; flex-shrink: 0; }
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.setting-item label { display: block; font-size: 11.5px; color: var(--text-dim); margin-bottom: 4px; font-weight: 700; }
+.seg-group { display: flex; gap: 4px; flex-wrap: wrap; }
+.seg-btn {
+  flex: 1; min-width: 58px; padding: 6px 8px; border-radius: 8px;
+  background: #101624; border: 1px solid var(--border);
+  font-size: 12px; font-weight: 700; color: var(--text-dim);
+}
+.seg-btn.active { background: rgba(245,185,66,0.2); border-color: var(--accent); color: var(--accent); }
+
+/* Horse Picker Grid */
+.filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+.horse-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px;
+}
+.horse-card {
+  position: relative; text-align: left;
+  background: rgba(17,23,36,0.9); border: 2px solid var(--border);
+  border-radius: 14px; padding: 11px; cursor: pointer;
+  transition: transform .13s, border-color .15s, box-shadow .15s;
+}
+.horse-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+.horse-card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245,185,66,0.22); background: rgba(40,34,20,0.45); }
+.hc-top { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+.hc-canvas { width: 54px; height: 54px; border-radius: 11px; background: #0f1522; border: 1px solid var(--border); flex-shrink: 0; }
+.hc-name { font-size: 14px; font-weight: 900; }
+.hc-skill { font-size: 11px; color: var(--text-dim); margin: 5px 0; line-height: 1.35; }
+.hc-stats { display: flex; gap: 4px; justify-content: space-between; font-size: 10.5px; color: var(--text-dim); margin-top: 6px; }
+.hc-stats b { color: #fff; }
+
+/* Augment Cards */
+.aug-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+.aug-card {
+  position: relative; text-align: left;
+  padding: 15px; border-radius: 16px;
+  background: #141c2c; border: 2px solid var(--border);
+  display: flex; flex-direction: column; gap: 8px;
+  transition: transform .15s, box-shadow .15s;
+}
+.aug-card:hover { transform: translateY(-4px); }
+.aug-card.silver { border-color: #cbd5e1; background: linear-gradient(160deg, #253046, #141b29); }
+.aug-card.gold { border-color: #facc15; background: linear-gradient(160deg, #3c3214, #171c28); box-shadow: 0 8px 24px rgba(250,204,21,0.12); }
+.aug-card.prism {
+  border-color: #e879f9;
+  background: linear-gradient(145deg, rgba(168,85,247,0.28), rgba(14,165,233,0.18), #14192a);
+  box-shadow: 0 8px 28px rgba(232,121,249,0.22);
+}
+.aug-tier { font-size: 11px; font-weight: 900; padding: 2px 9px; border-radius: 99px; align-self: flex-start; }
+.aug-tier.silver { background: rgba(203,213,225,0.2); color: #f1f5f9; }
+.aug-tier.gold { background: rgba(250,204,21,0.22); color: #fde047; }
+.aug-tier.prism { background: linear-gradient(90deg, #e879f9, #38bdf8); color: #12081c; }
+.aug-icon { font-size: 28px; }
+.aug-title { font-size: 16px; font-weight: 900; }
+.aug-desc { font-size: 12.5px; color: #dbe4f3; line-height: 1.45; }
+
+/* Training Cards */
+.train-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; }
+.train-card {
+  position: relative; text-align: left;
+  padding: 13px 11px; border-radius: 14px;
+  background: rgba(17,24,38,0.94); border: 2px solid var(--border);
+  display: flex; flex-direction: column; gap: 6px;
+  transition: transform .13s, border-color .15s;
+}
+.train-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+.train-card.jackpot {
+  border-color: #facc15;
+  background: linear-gradient(170deg, rgba(250,204,21,0.2), rgba(20,26,40,0.95));
+  box-shadow: 0 0 22px rgba(250,204,21,0.22);
+}
+.tc-badge {
+  position: absolute; top: -9px; right: 10px;
+  font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 99px;
+}
+.tc-badge.jackpot { background: #facc15; color: #1a1204; }
+.tc-badge.rec { background: #34d399; color: #052016; left: 10px; right: auto; }
+.tc-delta { font-size: 13px; font-weight: 900; color: var(--good); }
+.tc-impact { font-size: 11px; color: var(--text-dim); line-height: 1.38; }
+
+/* Race Screen */
+.race-hud {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 8px; flex-wrap: wrap;
+  background: rgba(20,27,40,0.88); border: 1px solid var(--border);
+  border-radius: 12px; padding: 8px 12px;
+}
+.track-wrap {
+  position: relative; width: 100%; aspect-ratio: 16 / 9;
+  border-radius: 16px; overflow: hidden;
+  border: 2px solid rgba(255,255,255,0.16);
+  background: #14331d;
+  box-shadow: var(--shadow);
+}
+#raceCanvas { width: 100%; height: 100%; display: block; }
+.countdown-overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  pointer-events: none; z-index: 15;
+}
+.countdown-num {
+  font-size: clamp(64px, 12vw, 128px); font-weight: 900;
+  color: #fde047; text-shadow: 0 8px 30px rgba(0,0,0,0.75), 0 0 28px rgba(250,204,21,0.55);
+  animation: popNum .55s ease;
+}
+@keyframes popNum { 0% { transform: scale(1.7); opacity: 0; } 35% { transform: scale(0.95); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.cutin-banner {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  z-index: 16; pointer-events: none;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 18px; border-radius: 99px;
+  background: linear-gradient(90deg, rgba(15,20,30,0.92), rgba(120,40,160,0.92), rgba(15,20,30,0.92));
+  border: 2px solid #fde047;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.6);
+  font-weight: 900; font-size: 14px; color: #fff;
+  white-space: nowrap;
+  animation: cutinSlide .28s ease;
+}
+.cutin-banner.hidden { display: none; }
+@keyframes cutinSlide { from { opacity: 0; transform: translate(-50%, -18px) scale(0.92); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+
+.live-ranks {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+}
+.lr-card {
+  background: rgba(18,24,38,0.92); border: 1px solid var(--border);
+  border-radius: 12px; padding: 8px 10px;
+}
+.lr-card.me { border-color: var(--accent); background: rgba(45,37,18,0.55); }
+.lr-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 900; margin-bottom: 4px; }
+.bar-bg { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; margin-top: 3px; }
+.bar-fill { height: 100%; border-radius: 99px; transition: width .08s linear; }
+.bar-fill.hp { background: linear-gradient(90deg, #ef4444, #34d399); }
+.bar-fill.sk { background: linear-gradient(90deg, #38bdf8, #e879f9); }
+
+/* Result Screen */
+.result-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.result-table th, .result-table td {
+  padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; font-size: 13px;
+}
+.result-table th { color: var(--text-dim); font-size: 11.5px; }
+.live-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 800;
+  background: rgba(232,121,249,0.18); border: 1px solid rgba(232,121,249,0.5); color: #f5d0fe;
+}
+
+/* =========================
+   4. MODALS
+   ========================= */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(6,9,15,0.78); backdrop-filter: blur(6px);
+  display: none; align-items: center; justify-content: center; padding: 14px;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  width: 100%; max-width: 820px; max-height: 88vh; overflow-y: auto;
+  background: #161d2b; border: 1px solid var(--border-strong);
+  border-radius: 18px; padding: 18px; box-shadow: var(--shadow);
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--border);
+}
+.modal-header h3 { font-size: 17px; font-weight: 900; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.tab-btn {
+  padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 800;
+  background: #0f1522; border: 1px solid var(--border); color: var(--text-dim);
+}
+.tab-btn.active { background: rgba(245,185,66,0.2); border-color: var(--accent); color: var(--accent); }
+.song-list { max-height: 300px; overflow-y: auto; display: grid; gap: 6px; margin-top: 8px; }
+.song-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.035); border: 1px solid var(--border);
+}
+.song-row.selected { border-color: var(--accent); background: rgba(245,185,66,0.12); }
+
+/* =========================
+   5. YOUTUBE DOCK (BOTTOM-RIGHT)
+   ========================= */
+#ytDock {
+  position: fixed; right: 12px; bottom: 12px; z-index: 120;
+  width: 286px; max-width: calc(100vw - 24px);
+  background: rgba(16,22,34,0.95); border: 1px solid var(--border-strong);
+  border-radius: 14px; box-shadow: var(--shadow); overflow: hidden;
+  transition: height .2s ease;
+}
+#ytDockHeader {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 8px 10px; cursor: pointer; user-select: none;
+  background: rgba(255,255,255,0.04);
+}
+.yt-dot { width: 8px; height: 8px; border-radius: 99px; background: var(--good); flex-shrink: 0; }
+.yt-dot.err { background: var(--bad); }
+.yt-dot.paused { background: var(--warn); }
+#ytTitle { font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+#ytDockBody { padding: 8px; display: block; }
+#ytDock.collapsed #ytDockBody {
+  height: 1px; padding: 0; overflow: hidden; opacity: 0.01; pointer-events: none;
+}
+#ytPlayerHost {
+  width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 8px; overflow: hidden;
+}
+#ytControls { display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; align-items: center; }
+
+/* =========================
+   6. LIVE CHAT (BOTTOM-LEFT)
+   ========================= */
+#chatFab {
+  position: fixed; left: 12px; bottom: 12px; z-index: 125;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 14px; border-radius: 99px;
+  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+  color: #fff; font-weight: 900; font-size: 13px;
+  box-shadow: 0 8px 22px rgba(14,165,233,0.35);
+}
+#chatUnread {
+  background: #ef4444; color: #fff; font-size: 11px; font-weight: 900;
+  padding: 1px 6px; border-radius: 99px; display: none;
+}
+#chatUnread.show { display: inline-block; }
+#chatToast {
+  position: fixed; left: 12px; bottom: 58px; z-index: 124;
+  max-width: 280px; padding: 8px 12px; border-radius: 11px;
+  background: rgba(15,23,42,0.94); border: 1px solid var(--info);
+  font-size: 12px; color: #e2e8f0; box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity .2s, transform .2s;
+}
+#chatToast.show { opacity: 1; transform: translateY(0); }
+#chatDrawer {
+  position: fixed; left: 12px; bottom: 58px; z-index: 130;
+  width: 330px; max-width: calc(100vw - 24px); height: 390px; max-height: 62vh;
+  background: rgba(17,24,38,0.97); border: 1px solid var(--border-strong);
+  border-radius: 16px; box-shadow: var(--shadow);
+  display: none; flex-direction: column; overflow: hidden;
+}
+#chatDrawer.open { display: flex; }
+#chatHead {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 12px; border-bottom: 1px solid var(--border); font-weight: 900; font-size: 13px;
+}
+#chatMessages {
+  flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px;
+}
+.chat-msg {
+  font-size: 12px; line-height: 1.4; padding: 6px 9px; border-radius: 10px;
+  background: rgba(255,255,255,0.05); word-break: break-word;
+}
+.chat-msg.sys {
+  background: rgba(245,185,66,0.12); color: #fde68a; border: 1px solid rgba(245,185,66,0.25);
+  font-size: 11.5px; text-align: center;
+}
+.chat-msg .who { font-weight: 900; margin-right: 5px; }
+#chatQuick {
+  display: flex; gap: 4px; flex-wrap: wrap; padding: 6px 8px;
+  border-top: 1px solid var(--border); background: rgba(0,0,0,0.2);
+}
+.quick-btn {
+  font-size: 11px; padding: 3px 7px; border-radius: 99px;
+  background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+}
+.quick-btn:hover { background: rgba(255,255,255,0.16); }
+#chatForm { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--border); }
+
+/* Toast / Sim chart */
+.sim-bar-row { display: grid; grid-template-columns: 115px 1fr 56px; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 5px; }
+.sim-bar-track { height: 12px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+.sim-bar-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #34d399); border-radius: 99px; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .mhb-details { grid-template-columns: 1fr; }
+  .lobby-grid { grid-template-columns: 1fr; }
+  .aug-grid { grid-template-columns: 1fr; }
+  .train-grid { grid-template-columns: repeat(2, 1fr); }
+  .live-ranks { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 520px) {
+  #main { padding: 10px; padding-bottom: 92px; }
+  .train-grid { grid-template-columns: 1fr; }
+  .settings-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header id="appHeader">
+  <div class="brand">
+    <span>🐴 다그닥 앙코르</span>
+    <span class="brand-badge">LIVE v2</span>
+    <span id="roomCodeChip" class="room-chip" style="display:none;">ROOM: ----</span>
+  </div>
+  <div class="header-actions">
+    <button class="pill-btn" onclick="openSongModal()">🎵 내 우승곡 설정</button>
+    <button class="pill-btn" onclick="openBalanceModal()">🧪 밸런스 시뮬</button>
+    <button class="pill-btn" onclick="openGlossaryModal()">? 용어</button>
+    <button class="pill-btn" onclick="openEncyclopediaModal()">📖 도감</button>
+    <button class="pill-btn" id="btnSound" onclick="toggleSound()">🔊 SFX ON</button>
+  </div>
+</header>
+
+<!-- PERSISTENT MY HORSE BAR -->
+<div id="myHorseBar" class="hidden">
+  <div class="mhb-top">
+    <canvas id="mhbAvatar" class="mhb-avatar" width="92" height="92"></canvas>
+    <div class="mhb-info">
+      <div class="mhb-name-row">
+        <span id="mhbName" class="mhb-name">-</span>
+        <span id="mhbStyle" class="style-badge">-</span>
+        <span id="mhbWins" class="room-chip" style="font-size:11px;padding:2px 8px;">0승</span>
+        <span id="mhbNextEnv" style="font-size:11.5px;color:#93c5fd;font-weight:700;"></span>
+      </div>
+      <div id="mhbSkillLine" class="mhb-sub"></div>
+    </div>
+    <button class="mhb-toggle" id="mhbToggleBtn" onclick="toggleMyHorseBar()">접기 ▲</button>
+  </div>
+  <div class="mhb-details">
+    <div class="mhb-box">
+      <div class="mhb-box-title">기초 능력치 (호버 시 상세 효과)</div>
+      <div class="mhb-stats-grid" id="mhbStats"></div>
+    </div>
+    <div class="mhb-box">
+      <div class="mhb-box-title">4대 지형 적성 (전체 명칭)</div>
+      <div class="terrain-2x2" id="mhbTerrains"></div>
+    </div>
+    <div class="mhb-box">
+      <div class="mhb-box-title">보유 증강 & 발동 횟수</div>
+      <div class="aug-chips" id="mhbAugs"><span style="font-size:11px;color:var(--text-muted)">아직 없음</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<main id="main">
+  <!-- 1. LOBBY SCREEN -->
+  <section id="scrLobby" class="screen active">
+    <div class="hero-banner">
+      <h1><span>다그닥</span> 앙코르</h1>
+      <p>긴 트랙·뚜렷한 3단계 전개·36종 초강력 증강(순간이동 삭제!)·실시간 채팅 & 연속 우승곡 이어듣기</p>
+    </div>
+
+    <div class="lobby-grid">
+      <div class="card">
+        <div class="card-title">
+          <span>🎮 참가 모드 & 방 설정</span>
+          <span id="fbStatusBadge" style="font-size:11px;color:var(--good);font-weight:800;">● 로컬 즉시 플레이 준비</span>
+        </div>
+        <div style="display:grid;gap:9px;margin-bottom:12px;">
+          <div>
+            <label style="font-size:11.5px;color:var(--text-dim);font-weight:700;">내 닉네임</label>
+            <input id="inpNick" class="input" maxlength="10" placeholder="예: 질주왕" value="트레이너1">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" style="flex:1;" onclick="startLocalSolo()">🚀 솔로 즉시 시작 (AI 3명)</button>
+            <button class="btn btn-blue" style="flex:1;" onclick="createOnlineRoom()">🌐 온라인 방 만들기</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input id="inpRoomCode" class="input" maxlength="4" placeholder="4자리 방 코드" style="text-transform:uppercase;flex:1;">
+            <button class="btn" onclick="joinOnlineRoom()">입장</button>
+            <button class="btn btn-sm" id="btnCopyInvite" onclick="copyInviteLink()" style="display:none;">📋 초대 복사</button>
+          </div>
+        </div>
+        <div class="card-title" style="font-size:14px;margin-top:8px;">
+          <span>참가자 목록 (최대 4인)</span>
+          <button class="btn btn-sm" onclick="addBotPlayer()">+ AI 추가</button>
+        </div>
+        <div id="lobbyPlayerList" class="player-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>⚙️ 경기 규칙 설정 (방장)</span></div>
+        <div class="settings-grid">
+          <div class="setting-item">
+            <label>우승 기준 선승</label>
+            <div class="seg-group" data-setting="targetWins">
+              <button class="seg-btn" data-val="3" onclick="setOpt('targetWins',3)">3승</button>
+              <button class="seg-btn active" data-val="5" onclick="setOpt('targetWins',5)">5승</button>
+              <button class="seg-btn" data-val="7" onclick="setOpt('targetWins',7)">7승</button>
+            </div>
+          </div>
+          <div class="setting-item">
+            <label>증강 주기</label>
+            <div class="seg-group" data-setting="augEvery">
+              <button class="seg-btn active" data-val="2" onclick="setOpt('augEvery',2)">매 2라운드</button>
+              <button class="seg-btn" data-val="3" onclick="setOpt('augEvery',3)">매 3라운드</button>
+            </div>
+          </div>
+          <div class="setting-item" style="grid-column:1 / -1;">
+            <label>트랙 거리 (길어질수록 중반·막판 스퍼트 역전 드라마 강화!)</label>
+            <div class="seg-group" data-setting="trackDist">
+              <button class="seg-btn" data-val="1800" onclick="setOpt('trackDist',1800)">단거리 1800m (~27초)</button>
+              <button class="seg-btn active" data-val="2400" onclick="setOpt('trackDist',2400)">표준 2400m (~37초)</button>
+              <button class="seg-btn" data-val="3000" onclick="setOpt('trackDist',3000)">장거리 3000m (~46초)</button>
+            </div>
+          </div>
+          <div class="setting-item">
+            <label>지형 순서 셔플</label>
+            <div class="seg-group" data-setting="shuffleTerrain">
+              <button class="seg-btn active" data-val="1" onclick="setOpt('shuffleTerrain',true)">ON</button>
+              <button class="seg-btn" data-val="0" onclick="setOpt('shuffleTerrain',false)">OFF</button>
+            </div>
+          </div>
+          <div class="setting-item">
+            <label>날씨 랜덤 (맑음/비/순풍)</label>
+            <div class="seg-group" data-setting="randomWeather">
+              <button class="seg-btn active" data-val="1" onclick="setOpt('randomWeather',true)">ON</button>
+              <button class="seg-btn" data-val="0" onclick="setOpt('randomWeather',false)">OFF</button>
+            </div>
+          </div>
+          <div class="setting-item" style="grid-column:1 / -1;">
+            <label>레이스 중 우승곡 처리</label>
+            <div class="seg-group" data-setting="musicDuringRace">
+              <button class="seg-btn active" data-val="pause" onclick="setOpt('musicDuringRace','pause')">일시정지 후 이어듣기 (추천)</button>
+              <button class="seg-btn" data-val="keep" onclick="setOpt('musicDuringRace','keep')">계속 재생</button>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:16px;">
+          <button class="btn btn-green" style="width:100%;padding:12px;font-size:15px;" onclick="proceedToPicker()">🐴 말 선택 단계로 이동</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. HORSE PICKER -->
+  <section id="scrPicker" class="screen">
+    <div class="card">
+      <div class="card-title">
+        <span>🐴 출전할 말 선택 (20마리 밸런스 조정 완료)</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span id="pickerHint" style="font-size:12px;color:var(--accent);font-weight:800;"></span>
+          <button class="btn btn-primary" id="btnConfirmHorse" onclick="confirmHorseSelection()" disabled>선택 완료 & 출발 준비</button>
+        </div>
+      </div>
+      <div class="filter-bar">
+        <button class="tab-btn active" data-style="all" onclick="filterHorses('all')">전체 (20)</button>
+        <button class="tab-btn" data-style="lead" onclick="filterHorses('lead')">선두 질주</button>
+        <button class="tab-btn" data-style="chase" onclick="filterHorses('chase')">앞자리 추격</button>
+        <button class="tab-btn" data-style="mid" onclick="filterHorses('mid')">중간 역전</button>
+        <button class="tab-btn" data-style="late" onclick="filterHorses('late')">막판 폭풍</button>
+        <button class="btn btn-sm" onclick="pickRandomHorse()">🎲 랜덤 선택</button>
+      </div>
+      <div id="horseGrid" class="horse-grid"></div>
+    </div>
+  </section>
+
+  <!-- 3. AUGMENT SELECTION -->
+  <section id="scrAugment" class="screen">
+    <div class="card">
+      <div class="card-title">
+        <span id="augHeaderTitle">⚡ 증강 선택</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span id="augTierBadge" class="aug-tier gold">골드</span>
+          <button class="btn btn-sm" id="btnRerollAug" onclick="rerollAugments()">🔄 리롤 (남음: 1)</button>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text-dim);">순간이동·강탈 등 불쾌한 효과는 전면 삭제되었습니다! 모든 증강이 트랙 위에서 눈에 띄게 발동합니다.</p>
+      <div id="augGrid" class="aug-grid"></div>
+    </div>
+  </section>
+
+  <!-- 4. TRAINING SCREEN -->
+  <section id="scrTrain" class="screen">
+    <div class="card">
+      <div class="card-title">
+        <span id="trainHeaderTitle">🏋️ 훈련 선택 (라운드 준비)</span>
+        <span id="trainNextInfo" style="font-size:12px;color:#93c5fd;font-weight:800;"></span>
+      </div>
+      <p style="font-size:13px;color:var(--text-dim);">카드를 고르면 해당 능력치가 즉시 오르며, 실제 레이스 성능 변화 수치가 정확히 표시됩니다.</p>
+      <div id="trainGrid" class="train-grid"></div>
+    </div>
+  </section>
+
+  <!-- 5. RACE SCREEN -->
+  <section id="scrRace" class="screen">
+    <div class="race-hud">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span id="raceRoundBadge" class="room-chip">R1</span>
+        <span id="raceDistBadge" style="font-size:12.5px;font-weight:800;">표준 2400m</span>
+        <span id="raceWeatherBadge" style="font-size:12.5px;font-weight:800;color:#93c5fd;">☀️ 맑음</span>
+        <span id="racePhaseBadge" style="font-size:12px;font-weight:800;color:#fde047;">초반 구간</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px;">
+        <button class="pill-btn active" id="spd1" onclick="setRaceSpeed(1)">1x</button>
+        <button class="pill-btn" id="spd2" onclick="setRaceSpeed(2)">2x</button>
+        <button class="pill-btn" id="spd3" onclick="setRaceSpeed(3)">3x</button>
+      </div>
+    </div>
+    <div class="track-wrap">
+      <canvas id="raceCanvas"></canvas>
+      <div id="countdownOverlay" class="countdown-overlay"></div>
+      <div id="cutinBanner" class="cutin-banner hidden"></div>
+    </div>
+    <div id="liveRanks" class="live-ranks"></div>
+  </section>
+
+  <!-- 6. RESULT SCREEN -->
+  <section id="scrResult" class="screen">
+    <div class="card">
+      <div class="card-title">
+        <span id="resultTitle">🏁 라운드 결과</span>
+        <div id="resultMusicBadge" class="live-badge" style="display:none;"></div>
+      </div>
+      <div id="resultMatchBanner" style="display:none;padding:12px;border-radius:12px;background:rgba(250,204,21,0.16);border:1px solid #facc15;margin-bottom:12px;text-align:center;font-weight:900;font-size:16px;color:#fde047;"></div>
+      <table class="result-table">
+        <thead>
+          <tr><th>순위</th><th>참가자 / 말</th><th>전법</th><th>기록</th><th>스킬 발동</th><th>누적 승</th></tr>
+        </thead>
+        <tbody id="resultTbody"></tbody>
+      </table>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap;">
+        <button class="btn" onclick="returnToLobby()">🏠 로비로</button>
+        <button class="btn btn-primary" id="btnNextRound" onclick="nextRound()">▶ 다음 라운드 진행</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- SONG PICKER MODAL -->
+<div id="modalSong" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🎵 우승곡 설정 (기본 영상: LX4O7_XwA1c)</h3>
+      <button class="btn btn-sm" onclick="closeModal('modalSong')">닫기 ✕</button>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-stab="chart" onclick="switchSongTab('chart')">유튜브 차트 목록</button>
+      <button class="tab-btn" data-stab="comment" onclick="switchSongTab('comment')">📋 댓글 타임라인 등록</button>
+      <button class="tab-btn" data-stab="custom" onclick="switchSongTab('custom')">직접 시간/링크</button>
+      <button class="tab-btn" data-stab="mp3" onclick="switchSongTab('mp3')">내 MP3 파일</button>
+      <button class="tab-btn" data-stab="synth" onclick="switchSongTab('synth')">기본 신스 BGM</button>
+    </div>
+
+    <div id="stabChart">
+      <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+        <input id="songSearch" class="input" style="flex:1;min-width:160px;" placeholder="곡명 / 키워드 검색..." oninput="renderSongList()">
+        <button class="btn btn-sm" onclick="pickRandomSong()">🎲 랜덤 추천</button>
+        <button class="btn btn-sm btn-primary" onclick="previewSelectedSong()">▶ 듣기</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-dim);margin-bottom:6px;">
+        현재 선택: <b id="curSongLabel" style="color:var(--accent);">-</b>
+      </div>
+      <div id="songList" class="song-list"></div>
+    </div>
+
+    <div id="stabComment" style="display:none;">
+      <div style="font-size:12px;color:var(--text-dim);background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);padding:9px;border-radius:10px;margin-bottom:8px;">
+        ℹ️ 유튜브 보안 정책상 브라우저에서 고정 댓글을 자동 수집할 수 없습니다.<br>
+        유튜브 영상 댓글의 타임라인을 복사해 아래에 붙여넣으면 <b>시간·곡명을 자동 분석</b>하여 목록에 즉시 적용됩니다! (localStorage 저장)
+      </div>
+      <textarea id="commentTimelineInput" class="input" rows="7" placeholder="예시 형식:&#10;00:00 BESTie - Love Options&#10;[00:03:21] 아이돌 신곡 | 아티스트&#10;1. 체포하겠어 06:51&#10;1:05:52 Artist - Song"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="applyCommentTimeline()">✅ 타임라인 자동 적용</button>
+        <button class="btn" onclick="restoreDefaultSongs()">↩ 기본 목록 복원 (32곡)</button>
+      </div>
+    </div>
+
+    <div id="stabCustom" style="display:none;">
+      <div style="display:grid;gap:8px;">
+        <input id="custYtId" class="input" placeholder="유튜브 영상 ID 또는 URL (기본: LX4O7_XwA1c)" value="LX4O7_XwA1c">
+        <div style="display:flex;gap:8px;">
+          <input id="custStart" class="input" type="number" min="0" placeholder="시작 초 (예: 0)" value="0">
+          <input id="custEnd" class="input" type="number" min="1" placeholder="종료 초 (예: 200)" value="200">
+        </div>
+        <input id="custTitle" class="input" placeholder="표시할 곡 제목" value="내 커스텀 우승곡">
+        <button class="btn btn-primary" onclick="applyCustomYtSong()">적용 및 미리듣기</button>
+      </div>
+    </div>
+
+    <div id="stabMp3" style="display:none;">
+      <p style="font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">내 기기에 있는 MP3/WAV 파일을 우승곡으로 사용합니다. (서버 업로드 없음, 연속 우승 시 이어서 재생!)</p>
+      <input type="file" id="mp3FileInput" accept="audio/*" class="input" onchange="handleMp3File(event)">
+      <audio id="localAudioEl" controls style="width:100%;margin-top:10px;"></audio>
+    </div>
+
+    <div id="stabSynth" style="display:none;">
+      <p style="font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">외부 유튜브 차단 환경에서도 언제나 재생되는 내장 Web Audio 신스 BGM입니다.</p>
+      <button class="btn btn-primary" onclick="selectSynthSong()">🎹 내장 신스 BGM으로 설정 & 듣기</button>
+    </div>
+  </div>
+</div>
+
+<!-- BALANCE SIM MODAL -->
+<div id="modalBalance" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🧪 밸런스 시뮬레이터 (400경기 실제 공식 검증)</h3>
+      <button class="btn btn-sm" onclick="closeModal('modalBalance')">닫기 ✕</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">
+      실제 레이스와 <b>100% 동일한 물리/스킬/지형 공식</b>으로 400경기를 즉시 실행해 전법별 승률과 평균 스킬 발동 시점을 검증합니다.
+    </p>
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+      <button class="btn btn-primary" onclick="runBalanceSim(400)">▶ 400경기 시뮬 실행</button>
+      <span id="simMeta" style="font-size:12px;color:var(--accent);font-weight:800;"></span>
+    </div>
+    <div id="simResults"></div>
+  </div>
+</div>
+
+<!-- GLOSSARY MODAL -->
+<div id="modalGlossary" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>? 용어 & 능력치 공식 가이드</h3>
+      <button class="btn btn-sm" onclick="closeModal('modalGlossary')">닫기 ✕</button>
+    </div>
+    <div style="display:grid;gap:10px;font-size:13px;line-height:1.55;">
+      <div class="mhb-box">
+        <div class="mhb-box-title">기초 능력치 5종 (직관적 효과)</div>
+        <ul style="padding-left:18px;display:grid;gap:4px;">
+          <li><b>속도 (최고 속도)</b>: 평지·내리막 포함 평상시 최고 속도 <b>+0.35%/pt</b></li>
+          <li><b>가속 (탄력·출발)</b>: 출발·지형 전환·스킬 발동 시 최고 속도 도달 속도 <b>+0.9%/pt</b></li>
+          <li><b>체력 (지침 방지)</b>: 최대 지구력 <b>+12/pt</b> (고갈 시 후반 급격히 감속)</li>
+          <li><b>파워 (험지·돌파)</b>: 오르막·늪/진흙 감속 완화 <b>+0.6%/pt</b> 및 추월 돌파력</li>
+          <li><b>뒷심 (막판·스킬)</b>: 막판 30% 스퍼트 속도 <b>+0.45%/pt</b> + 스킬 게이지 충전 <b>+0.55%/pt</b> + 접전 추진력</li>
+        </ul>
+      </div>
+      <div class="mhb-box">
+        <div class="mhb-box-title">트랙 3단계 구간 & 스킬 발동 타이밍</div>
+        <p><b>초반 (0~30%)</b> → <b>중반 (30~70%)</b> → <b>막판 스퍼트 (70~100%, 붉은/금색 라인)</b></p>
+        <p style="margin-top:4px;color:var(--text-dim);">모든 말은 순위 추격 보너스(+18%/순위 차)와 뒷심 보정 덕분에 결승선 전에 스킬이 확실히 발동합니다. 중간 역전(50~65%)과 막판 폭풍(58~72%)은 45% 이후 자동 충전 가속이 붙어 절대 게이지를 남기고 완주하지 않습니다!</p>
+      </div>
+      <div class="mhb-box">
+        <div class="mhb-box-title">4대 지형 적성 보정 (전체 명칭)</div>
+        <p><b class="grade-S">S (+9%)</b> · <b class="grade-A">A (+4%)</b> · <b class="grade-B">B (0%)</b> · <b class="grade-C">C (-6%)</b></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ENCYCLOPEDIA MODAL -->
+<div id="modalEncyc" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📖 말 도감 (20마리 전체 스펙)</h3>
+      <button class="btn btn-sm" onclick="closeModal('modalEncyc')">닫기 ✕</button>
+    </div>
+    <div id="encycGrid" class="horse-grid"></div>
+  </div>
+</div>
+
+<!-- YOUTUBE DOCK (BOTTOM-RIGHT, COLLAPSED BY DEFAULT) -->
+<div id="ytDock" class="collapsed">
+  <div id="ytDockHeader" onclick="toggleYtDock()">
+    <span id="ytDot" class="yt-dot paused"></span>
+    <span id="ytTitle">🎵 우승곡 대기 중 (LX4O7_XwA1c)</span>
+    <span id="ytToggleArrow" style="font-size:11px;color:var(--text-dim);">▲</span>
+  </div>
+  <div id="ytDockBody">
+    <div id="ytPlayerHost"></div>
+    <div id="ytControls">
+      <button class="btn btn-sm" onclick="ytPlayPause()">▶/⏸</button>
+      <button class="btn btn-sm" onclick="openYtPopup()">🚀 팝업 재생</button>
+      <select id="ytModeSel" class="input" style="width:auto;padding:4px 6px;font-size:11px;" onchange="changeMusicMode(this.value)">
+        <option value="embed">임베드 자동</option>
+        <option value="popup">미니 팝업</option>
+        <option value="synth">내장 신스 BGM</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- LIVE CHAT (BOTTOM-LEFT) -->
+<button id="chatFab" onclick="toggleChatDrawer()">
+  💬 채팅 <span id="chatUnread">0</span>
+</button>
+<div id="chatToast"></div>
+<div id="chatDrawer">
+  <div id="chatHead">
+    <span>💬 실시간 채팅</span>
+    <button class="btn btn-sm" onclick="toggleChatDrawer()">닫기</button>
+  </div>
+  <div id="chatMessages"></div>
+  <div id="chatQuick">
+    <button class="quick-btn" onclick="sendQuickChat('🔥 대박')">🔥 대박</button>
+    <button class="quick-btn" onclick="sendQuickChat('ㅋㅋㅋ')">ㅋㅋㅋ</button>
+    <button class="quick-btn" onclick="sendQuickChat('억까 실화냐')">억까 실화냐</button>
+    <button class="quick-btn" onclick="sendQuickChat('역전 가자!')">역전 가자!</button>
+    <button class="quick-btn" onclick="sendQuickChat('1착 축하🎉')">1착 축하🎉</button>
+    <button class="quick-btn" onclick="sendQuickChat('노래 좋다🎵')">노래 좋다🎵</button>
+  </div>
+  <form id="chatForm" onsubmit="submitChat(event)">
+    <input id="chatInput" class="input" maxlength="80" placeholder="메시지 입력 후 Enter..." style="padding:7px 10px;font-size:12.5px;">
+    <button class="btn btn-sm btn-primary" type="submit">전송</button>
+  </form>
+</div>
+
+<script>
+/* =========================================================
+   0. SAFE STORAGE & PRNG (mulberry32)
+   ========================================================= */
+const safeLS = {
+  get(k, d = null) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+/* =========================================================
+   1. CONSTANTS: TERRAINS, STATS, STYLES
+   ========================================================= */
+const TERRAINS = [
+  { id: 'grass', name: '평지 잔디', color: '#2b7a3d', stripe: '#348c47' },
+  { id: 'up',    name: '오르막',   color: '#9a7445', stripe: '#b28852' },
+  { id: 'mud',   name: '늪/진흙',  color: '#5d4732', stripe: '#4c3826' },
+  { id: 'down',  name: '내리막',   color: '#1f7a7c', stripe: '#259092' }
+];
+const GRADE_BONUS = { S: 0.09, A: 0.04, B: 0.00, C: -0.06 };
+const GRADE_PTS = { S: 4, A: 3, B: 2, C: 1 };
+
+const STAT_META = {
+  spd: { name: '속도', short: '최고속', icon: '⚡', perPt: 0.0035, desc: '평지·내리막 포함 평상시 최고 속도 (+0.35%/pt)' },
+  acc: { name: '가속', short: '탄력',   icon: '🚀', perPt: 0.0090, desc: '출발·지형 전환·스킬 시 최고 속도 도달 (+0.9%/pt)' },
+  sta: { name: '체력', short: '지구력', icon: '❤️', perPt: 12,     desc: '최대 지구력 (+12/pt), 부족하면 후반 급격히 느려짐' },
+  pow: { name: '파워', short: '험지',   icon: '💪', perPt: 0.0060, desc: '오르막·늪/진흙 감속 완화 (+0.6%/pt) & 돌파력' },
+  gut: { name: '뒷심', short: '막판/스킬', icon: '🔥', perPt: 0.0045, desc: '막판 30% 속도 (+0.45%/pt) + 스킬 충전 (+0.55%/pt) + 접전 강화' }
+};
+
+const STYLES = {
+  lead:  { id: 'lead',  name: '선두 질주', e: 1.04,  m: 0.985, l: 0.96,  drain: 1.08, slip: 0.3, popMin: 0.30, popMax: 0.45, color: '#fda4af' },
+  chase: { id: 'chase', name: '앞자리 추격', e: 1.00, m: 1.015, l: 0.99,  drain: 1.00, slip: 0.6, popMin: 0.40, popMax: 0.55, color: '#fde047' },
+  mid:   { id: 'mid',   name: '중간 역전', e: 0.965, m: 1.02,  l: 1.045, drain: 0.94, slip: 1.0, popMin: 0.50, popMax: 0.65, color: '#6ee7b7' },
+  late:  { id: 'late',  name: '막판 폭풍', e: 0.945, m: 1.01,  l: 1.085, drain: 0.90, slip: 1.35, popMin: 0.58, popMax: 0.72, color: '#d8b4fe' }
+};
+
+const WEATHER_INFO = {
+  sunny: { id: 'sunny', name: '맑음', icon: '☀️' },
+  rain:  { id: 'rain',  name: '비',   icon: '🌧️' },
+  wind:  { id: 'wind',  name: '순풍', icon: '🍃' }
+};
+
+const SLOT_COLORS = ['#38bdf8', '#fb7185', '#34d399', '#facc15'];
+
+/* =========================================================
+   2. 20 BALANCED CHIBI HORSES (Sum ~270-274, Terrain 10-11pts)
+   ========================================================= */
+const HORSES = [
+  { id:'h01', name:'불꽃혜성', style:'lead',  coat:'#e05a47', mane:'#fde047', acc:'bandana', stats:{spd:58,acc:60,sta:50,pow:52,gut:52}, t:{grass:'S',up:'B',mud:'C',down:'A'}, passive:'초반 20% 가속 +12%', skill:'혜성 대시', skDesc:'3.2초간 +17% 속도·화염 잔상' },
+  { id:'h02', name:'번개마루', style:'lead',  coat:'#f59e0b', mane:'#fef08a', acc:'bolt',    stats:{spd:60,acc:56,sta:50,pow:50,gut:54}, t:{grass:'A',up:'B',mud:'C',down:'S'}, passive:'내리막 최고속 +5%', skill:'낙뢰 질주', skDesc:'3.0초간 +18% 폭발 가속' },
+  { id:'h03', name:'하늘솔바람', style:'lead', coat:'#e2e8f0', mane:'#38bdf8', acc:'ribbon', stats:{spd:56,acc:58,sta:52,pow:50,gut:54}, t:{grass:'S',up:'A',mud:'C',down:'B'}, passive:'맑은 날 속도 +4%', skill:'질풍 리드', skDesc:'3.4초간 +15% & 체력 +12%' },
+  { id:'h04', name:'적토마왕', style:'lead',  coat:'#991b1b', mane:'#f97316', acc:'crown',   stats:{spd:57,acc:57,sta:52,pow:56,gut:50}, t:{grass:'B',up:'S',mud:'A',down:'C'}, passive:'오르막 감속 25% 완화', skill:'패왕의 포효', skDesc:'3.2초간 +16%·방해 면역' },
+  { id:'h05', name:'별빛나래', style:'lead',  coat:'#f472b6', mane:'#fdf2f8', acc:'star',    stats:{spd:58,acc:59,sta:49,pow:51,gut:55}, t:{grass:'A',up:'C',mud:'B',down:'S'}, passive:'지형 전환 시 +8% 1초', skill:'슈팅스타', skDesc:'3.2초간 +16%·스킬 파동' },
+
+  { id:'h06', name:'황금기사', style:'chase', coat:'#d97706', mane:'#fef3c7', acc:'crown',   stats:{spd:55,acc:54,sta:56,pow:54,gut:53}, t:{grass:'A',up:'S',mud:'B',down:'C'}, passive:'2등 이하일 때 +4%', skill:'로얄 어택', skDesc:'3.5초간 +16%·체력 +10%' },
+  { id:'h07', name:'청룡스피드', style:'chase', coat:'#0ea5e9', mane:'#e0f2fe', acc:'horn',  stats:{spd:56,acc:55,sta:54,pow:52,gut:55}, t:{grass:'S',up:'B',mud:'C',down:'A'}, passive:'접전 시 밀리지 않음', skill:'승천 가속', skDesc:'3.4초간 +16%·기류 잔상' },
+  { id:'h08', name:'진흙불도저', style:'chase', coat:'#78350f', mane:'#d6d3d1', acc:'visor', stats:{spd:52,acc:52,sta:56,pow:62,gut:50}, t:{grass:'B',up:'A',mud:'S',down:'C'}, passive:'늪/진흙 감속 35% 완화', skill:'머드 브레이커', skDesc:'3.6초간 +16%·험지 무시' },
+  { id:'h09', name:'민트셔벗', style:'chase', coat:'#34d399', mane:'#ffffff', acc:'ribbon',  stats:{spd:55,acc:55,sta:54,pow:51,gut:57}, t:{grass:'S',up:'C',mud:'B',down:'A'}, passive:'중반 체력 소모 -10%', skill:'쿨링 부스트', skDesc:'3.4초간 +15% & 체력 +16%' },
+  { id:'h10', name:'로켓호박', style:'chase', coat:'#ea580c', mane:'#1e293b', acc:'bandana', stats:{spd:56,acc:58,sta:52,pow:53,gut:53}, t:{grass:'B',up:'B',mud:'A',down:'S'}, passive:'스킬 발동 시 즉시 +6% 가속', skill:'펌프킨 터보', skDesc:'3.3초간 +17% 불꽃 질주' },
+
+  { id:'h11', name:'은하유랑자', style:'mid', coat:'#6366f1', mane:'#c7d2fe', acc:'star',    stats:{spd:54,acc:52,sta:56,pow:52,gut:58}, t:{grass:'A',up:'B',mud:'B',down:'A'}, passive:'슬립스트림 효과 +25%', skill:'갤럭시 오버', skDesc:'3.8초간 +18%·잔상 폭발' },
+  { id:'h12', name:'초코크런치', style:'mid', coat:'#5c3a21', mane:'#f5d0a9', acc:'bell',    stats:{spd:53,acc:51,sta:58,pow:56,gut:54}, t:{grass:'B',up:'S',mud:'A',down:'C'}, passive:'중반 오르막 +5%', skill:'스위트 역전극', skDesc:'3.8초간 +17%·체력 +14%' },
+  { id:'h13', name:'레인보우팝', style:'mid', coat:'#a855f7', mane:'#fde047', acc:'glasses', stats:{spd:55,acc:53,sta:54,pow:50,gut:60}, t:{grass:'S',up:'C',mud:'B',down:'A'}, passive:'스킬 게이지 충전 +12%', skill:'프리즘 팝', skDesc:'3.6초간 +18% 무지개 파동' },
+  { id:'h14', name:'강철기관차', style:'mid', coat:'#475569', mane:'#f87171', acc:'visor',   stats:{spd:52,acc:50,sta:59,pow:60,gut:51}, t:{grass:'C',up:'S',mud:'S',down:'C'}, passive:'방해 지속 40% 감소', skill:'증기 폭주', skDesc:'3.8초간 +17%·방해 면역' },
+  { id:'h15', name:'달빛여우', style:'mid',   coat:'#fef3c7', mane:'#fb923c', acc:'ribbon',  stats:{spd:55,acc:54,sta:54,pow:51,gut:58}, t:{grass:'A',up:'A',mud:'C',down:'B'}, passive:'추월 시 1.5초 +6% 탄력', skill:'월광 일섬', skDesc:'3.7초간 +18%·가속 폭발' },
+
+  { id:'h16', name:'흑요석폭풍', style:'late', coat:'#1e293b', mane:'#e879f9', acc:'horn',   stats:{spd:55,acc:50,sta:56,pow:52,gut:61}, t:{grass:'A',up:'B',mud:'C',down:'S'}, passive:'막판 30% 가속 +15%', skill:'블랙 스톰', skDesc:'4.0초간 +21% 막판 폭발' },
+  { id:'h17', name:'눈꽃요정', style:'late',  coat:'#f1f5f9', mane:'#93c5fd', acc:'star',    stats:{spd:54,acc:52,sta:55,pow:50,gut:62}, t:{grass:'S',up:'C',mud:'B',down:'A'}, passive:'비 올 때 체력 소모 -20%', skill:'블리자드 피니시', skDesc:'4.0초간 +20%·얼음 잔상' },
+  { id:'h18', name:'용암전사', style:'late',  coat:'#b91c1c', mane:'#facc15', acc:'crown',   stats:{spd:53,acc:49,sta:58,pow:58,gut:56}, t:{grass:'C',up:'S',mud:'A',down:'B'}, passive:'막판 35% 험지 무시', skill:'볼케이노 샷', skDesc:'4.0초간 +20%·불꽃 충격파' },
+  { id:'h19', name:'사막의별', style:'late',  coat:'#ca8a04', mane:'#fef08a', acc:'bandana', stats:{spd:54,acc:51,sta:57,pow:54,gut:58}, t:{grass:'A',up:'A',mud:'B',down:'B'}, passive:'뒤처질 때 충전 +20%', skill:'미라지 스퍼트', skDesc:'4.1초간 +20%·방해 면역' },
+  { id:'h20', name:'앙코르퀸', style:'late',  coat:'#ec4899', mane:'#fde047', acc:'glasses', stats:{spd:55,acc:52,sta:55,pow:50,gut:62}, t:{grass:'S',up:'B',mud:'C',down:'A'}, passive:'막판 30% 접전 시 +8%', skill:'피날레 앙코르', skDesc:'4.2초간 +21% 황금 피날레' }
+];
+
+/* =========================================================
+   3. 36 UNIFIED-TIER AUGMENTS (12S / 12G / 12P, NO TELEPORT)
+   ========================================================= */
+const AUGMENTS = [
+  // SILVER (12)
+  { id:'s_rocket', tier:'silver', icon:'🚀', name:'로켓 스타트', desc:'출발 0~10% 구간 가속 +38% 폭발 및 불꽃 분사' },
+  { id:'s_slip',   tier:'silver', icon:'💨', name:'슬립스트림 윙', desc:'앞 말 뒤 3~12% 구간에서 속도 +11% & 기류선' },
+  { id:'s_mudboot',tier:'silver', icon:'🥾', name:'진흙 장화', desc:'늪/진흙 감속 70% 무시 + 진흙 속도 +6%·물보라' },
+  { id:'s_climb',  tier:'silver', icon:'🧗', name:'클라이머 스파이크', desc:'오르막 감속 70% 무시 + 흙먼지 돌파 가속' },
+  { id:'s_glider', tier:'silver', icon:'🪂', name:'바람막이 글라이더', desc:'내리막 구간 속도 +14% & 바람줄 이펙트' },
+  { id:'s_turf',   tier:'silver', icon:'🌿', name:'잔디 스프린터', desc:'평지 잔디 구간 속도 +9% & 초록 오라' },
+  { id:'s_honey',  tier:'silver', icon:'🍯', name:'꿀물 드링크', desc:'체력 35% 이하 시 30% 즉시 회복 + 가속 +14%' },
+  { id:'s_banana', tier:'silver', icon:'🍌', name:'바나나 투척', desc:'20%·55% 지점에 바나나 투하 (밟은 말 1.1s -24%)' },
+  { id:'s_gel',    tier:'silver', icon:'🔋', name:'충전 젤', desc:'레이스 시작 스킬 게이지 +30 & 충전 속도 +22%' },
+  { id:'s_clutch', tier:'silver', icon:'⚔️', name:'접전 승부사', desc:'5% 이내 나란히 접전 시 속도 +10%·불꽃 링' },
+  { id:'s_rain',   tier:'silver', icon:'🛡️', name:'비옷 방패', desc:'방해 지속시간 65% 감소 + 첫 방해 1회 완전 무효' },
+  { id:'s_rhythm', tier:'silver', icon:'🎵', name:'페이스 리듬', desc:'지형 전환마다 2.5초간 속도 +12% 터보' },
+
+  // GOLD (12)
+  { id:'g_spring', tier:'gold', icon:'🦘', name:'스프링 도약 부츠', desc:'12초마다 2.2초 도약: 험지·방해 무시 + 착지 +18%' },
+  { id:'g_magnet', tier:'gold', icon:'🧲', name:'자석 슬링샷', desc:'선두보다 10%+ 뒤처지면 은빛 견인 +16% 추격 (순간이동 아님)' },
+  { id:'g_dual',   tier:'gold', icon:'🔁', name:'듀얼 스킬 코어', desc:'스킬 발동 직후 게이지 45% 재충전으로 2회 발동 가능' },
+  { id:'g_gust',   tier:'gold', icon:'🌪️', name:'폭풍 돌풍', desc:'선두 시 뒤 적 역풍 -12%(2s) / 뒤처질 시 순풍 +14%' },
+  { id:'g_bolt',   tier:'gold', icon:'⚡', name:'번개 체인', desc:'45%·75% 지점에서 2.8초간 +18% 번개 돌진 잔상' },
+  { id:'g_heart',  tier:'gold', icon:'💛', name:'불굴의 심장', desc:'막판 30% 지침 페널티 완전 무시 + 속도 +14%' },
+  { id:'g_wave',   tier:'gold', icon:'🌊', name:'물보라 파도', desc:'늪/진흙 구간 전체 속도 +18% 서핑' },
+  { id:'g_ice',    tier:'gold', icon:'🏂', name:'아이스 보드', desc:'내리막 속도 +22% & 종료 후 2초 관성 유지' },
+  { id:'g_train',  tier:'gold', icon:'🚂', name:'산악 기관차', desc:'오르막 속도 +20% 증기 돌파 & 추월 가속' },
+  { id:'g_shoe',   tier:'gold', icon:'🥇', name:'황금 말발굽', desc:'20% 구간 통과마다 2초간 +16% 미니 스퍼트' },
+  { id:'g_rubber', tier:'gold', icon:'🪢', name:'고무줄 추격', desc:'3·4등 시 상시 +10% & 스킬 충전 +30%' },
+  { id:'g_shield', tier:'gold', icon:'💥', name:'충격 방어막', desc:'방해/슬로우 흡수 시 2초간 반발 터보 +20%' },
+
+  // PRISM (12) — NO TELEPORT / NO SWAP!
+  { id:'p_overdrive', tier:'prism', icon:'🔥', name:'오버드라이브 엔진', desc:'상시 +9% & 막판 30% 진입 시 5초간 +24% 폭발' },
+  { id:'p_phoenix',   tier:'prism', icon:'🕊️', name:'불사조의 날개', desc:'막판 32%부터 4.5초간 지형·방해·체력소모 무시 +22%' },
+  { id:'p_rainbow',   tier:'prism', icon:'🌈', name:'레인보우 로드', desc:'전 지형 S(+9%) 고정 + 추가 속도 +8% 무지개 꼬리' },
+  { id:'p_timeaccel', tier:'prism', icon:'⏱️', name:'타임 액셀', desc:'나만 3.5초간 +28% 가속 & 스킬 게이지 +40% (상대 정지 없음)' },
+  { id:'p_giant',     tier:'prism', icon:'🦣', name:'거대화 폭주', desc:'40%·75%에서 3.5초간 1.45배 거대화·방해면역·+20%' },
+  { id:'p_hyper',     tier:'prism', icon:'✨', name:'하이퍼 스킬 마스터', desc:'스킬 충전 +55%·위력 +35%·발동 시 체력 20% 회복' },
+  { id:'p_emperor',   tier:'prism', icon:'👑', name:'제왕의 페이스', desc:'1등 체력소모 -30% & +10% / 2등 이하 +15% 추격' },
+  { id:'p_pony',      tier:'prism', icon:'🦄', name:'미니 조랑말 지원단', desc:'조랑말 2마리 동행 +11% 상시 & 주기적 바람 가속' },
+  { id:'p_twin',      tier:'prism', icon:'🚀', name:'트윈 터보 코어', desc:'0~15%·45~60%·75~95% 3회 대형 부스터 +18%' },
+  { id:'p_meteor',    tier:'prism', icon:'☄️', name:'역전의 별똥별', desc:'68% 시점 3·4등 4.5초 +26% 유성 스퍼트 (1·2등 +15%)' },
+  { id:'p_windgod',   tier:'prism', icon:'🌬️', name:'풍신 강림', desc:'내리막·평지 +19% & 주변 적 1회 -7% 난기류' },
+  { id:'p_allin',     tier:'prism', icon:'💎', name:'마스터 올인원', desc:'기초 스탯 5종 즉시 +12 & 지형 전환 +10% 부스트' }
+];
+const AUG_MAP = Object.fromEntries(AUGMENTS.map(a => [a.id, a]));
+
+/* =========================================================
+   4. DEFAULT YOUTUBE PLAYLIST (LX4O7_XwA1c — 32 REAL TRACKS)
+   ========================================================= */
+const DEFAULT_YT_VIDEO_ID = 'LX4O7_XwA1c';
+const DEFAULT_SONGS = [
+  { start: 0, end: 200, title: 'BESTie (베스티) - Love Options (연애의 조건)' },
+  { start: 201, end: 410, title: '[자막] 꿈꾸던 어른이 된 걸까요' },
+  { start: 411, end: 582, title: 'ILLIT (아일릿) - 체포하겠어' },
+  { start: 583, end: 800, title: 'A2O & A2O LITE - NEON' },
+  { start: 801, end: 980, title: '[자막] 내 심장이 뛰는 순간 (Run run)' },
+  { start: 981, end: 1184, title: '[자막] 하나 둘 셋, 선을 그었어' },
+  { start: 1185, end: 1358, title: '[자막] Bounce / Potion (밤새 포션)' },
+  { start: 1359, end: 1555, title: '[자막] 말해줘 메리메리 크리스마스' },
+  { start: 1556, end: 1750, title: '[자막] 하얀 눈이 내려와 (온 세상이 하얗게)' },
+  { start: 1751, end: 2000, title: '[자막] 돌아와 (누구를 위한 이별이었는지)' },
+  { start: 2002, end: 2220, title: 'Mariah Carey - All I Want for Christmas Is You' },
+  { start: 2398, end: 2588, title: 'RESCENE (리센느) - LOVE ATTACK' },
+  { start: 2589, end: 2808, title: '[자막] 기다려왔던 오늘 / 온 세상을 나로 채워' },
+  { start: 2809, end: 2956, title: '[자막] Good night (원 모어 타임)' },
+  { start: 2958, end: 3164, title: '[자막] Like a Danger (Deeper deeper)' },
+  { start: 3165, end: 3335, title: '[자막] 멋도 없어도 너랑 있고 싶은 걸' },
+  { start: 3336, end: 3550, title: '[자막] 떠날 거예요 우리 별로부터' },
+  { start: 3551, end: 3770, title: '[자막] 수십 번의 긴 밤 / 너의 마음속 내게 줘' },
+  { start: 3771, end: 3950, title: '[자막] 들켰어 전부 다 (내 심장이 춤추는 걸)' },
+  { start: 3951, end: 4145, title: 'Ariana Grande - Santa Tell Me' },
+  { start: 4146, end: 4385, title: '사쿠란보 (한국어 ver.)' },
+  { start: 4568, end: 4748, title: '[자막] Sweet Like You' },
+  { start: 5140, end: 5326, title: 'YENA (최예나) - 캐치 캐치' },
+  { start: 5327, end: 5505, title: '[자막] 우리를 누가 막아 (즐겨!)' },
+  { start: 5506, end: 5745, title: '[자막] 아팠던 날은 모두 잊어요 (더는 멀어지지 마요)' },
+  { start: 5746, end: 5995, title: '[자막] 어떤가요 내가 없는 그곳이' },
+  { start: 5996, end: 6221, title: '[자막] 어쩌면 사랑인가 봐' },
+  { start: 7238, end: 7488, title: '[자막] I miss you (그대를 불러봅니다)' },
+  { start: 9536, end: 9696, title: '[자막] 네가 보고 싶어 (I\'ll forget you)' },
+  { start: 24233, end: 24356, title: '[자막] 🐴 야생마! (다그닥 다그닥!)' },
+  { start: 24546, end: 24750, title: '[자막] 대박팔자야! (흥 폭발)' },
+  { start: 24751, end: 24934, title: '[자막] 월화수목금 (직장인 파이팅)' }
+];
+
+/* =========================================================
+   5. GLOBAL GAME STATE
+   ========================================================= */
+let songList = safeLS.get('dagdak_songs_v2', DEFAULT_SONGS.slice());
+let mySong = safeLS.get('dagdak_mysong_v2', {
+  type: 'yt', videoId: DEFAULT_YT_VIDEO_ID,
+  start: songList[0].start, end: songList[0].end, title: songList[0].title
+});
+
+const state = {
+  mode: 'local', // 'local' | 'online'
+  roomCode: null,
+  isHost: true,
+  round: 1,
+  roundSeed: 12345,
+  settings: {
+    targetWins: 5,
+    augEvery: 2,
+    trackDist: 2400,
+    shuffleTerrain: true,
+    randomWeather: true,
+    musicDuringRace: 'pause'
+  },
+  terrainOrder: ['grass', 'up', 'mud', 'down'],
+  weather: 'sunny',
+  players: [], // { slot, name, isBot, horseId, stats, augments, augsTriggered, wins, lastRank, song }
+  selectedHorseId: null,
+  pickerFilter: 'all',
+  augTier: 'gold',
+  augChoices: [],
+  rerollsLeft: 1,
+  trainCards: [],
+  raceSpeed: 1,
+  sfxOn: true,
+  // Continuous music state
+  lastWinningSlot: -1,
+  lastSongKey: '',
+  ytLastPausedAt: 0,
+  audioPausedAt: 0,
+  synthCursor: 0,
+  musicMode: 'embed'
+};
+
+function initLocalPlayers() {
+  const nick = (document.getElementById('inpNick')?.value || '트레이너1').trim() || '트레이너1';
+  state.players = [
+    makePlayer(0, nick, false, mySong),
+    makePlayer(1, 'AI 번개', true, { type:'yt', videoId:DEFAULT_YT_VIDEO_ID, start:411, end:582, title:songList[2]?.title||'ILLIT - 체포하겠어' }),
+    makePlayer(2, 'AI 질풍', true, { type:'yt', videoId:DEFAULT_YT_VIDEO_ID, start:2398, end:2588, title:songList[11]?.title||'RESCENE - LOVE ATTACK' }),
+    makePlayer(3, 'AI 유성', true, { type:'yt', videoId:DEFAULT_YT_VIDEO_ID, start:5140, end:5326, title:songList[22]?.title||'YENA - 캐치 캐치' })
+  ];
+}
+function makePlayer(slot, name, isBot, song) {
+  return {
+    slot, name, isBot,
+    horseId: null,
+    stats: null,
+    augments: [],
+    augsTriggered: {},
+    wins: 0,
+    lastRank: slot + 1,
+    song: song || { type:'yt', videoId:DEFAULT_YT_VIDEO_ID, start:0, end:200, title:DEFAULT_SONGS[0].title }
+  };
+}
+
+/* =========================================================
+   6. CHIBI HORSE CANVAS RENDERER (SHARED EVERYWHERE)
+   ========================================================= */
+function drawChibiHorse(ctx, horse, x, y, scale = 1, animT = 0, opts = {}) {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = scale * (opts.giant ? 1.45 : 1);
+  ctx.scale(s, s);
+  const bob = Math.sin(animT * 16) * (opts.running ? 2.5 : 0.8);
+  ctx.translate(0, bob);
+
+  // Aura / rainbow glow
+  if (opts.auraColor) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fillStyle = opts.auraColor;
+    ctx.globalAlpha = 0.28 + Math.sin(animT * 20) * 0.1;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Legs
+  const legA = opts.running ? Math.sin(animT * 20) * 6 : 0;
+  ctx.strokeStyle = horse.coat;
+  ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-7, 6); ctx.lineTo(-9 - legA * 0.6, 15); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(5, 6);  ctx.lineTo(7 + legA * 0.6, 15); ctx.stroke();
+
+  // Tail
+  ctx.strokeStyle = horse.mane;
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(-12, 2);
+  ctx.quadraticCurveTo(-20, -2 + Math.sin(animT * 14) * 3, -18, 9);
+  ctx.stroke();
+
+  // Body
+  ctx.fillStyle = horse.coat;
+  ctx.beginPath(); ctx.ellipse(-1, 2, 13, 9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+  // Head
+  ctx.fillStyle = horse.coat;
+  ctx.beginPath(); ctx.ellipse(9, -6, 9, 7.5, -0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.stroke();
+
+  // Ears
+  ctx.fillStyle = horse.coat;
+  ctx.beginPath(); ctx.moveTo(6, -12); ctx.lineTo(9, -19); ctx.lineTo(12, -12); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  // Mane
+  ctx.fillStyle = horse.mane;
+  ctx.beginPath(); ctx.ellipse(2, -9, 6.5, 4, -0.4, 0, Math.PI * 2); ctx.fill();
+
+  // Eye
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath(); ctx.arc(12.5, -7, 1.8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(13.1, -7.6, 0.7, 0, Math.PI * 2); ctx.fill();
+
+  // Accessory
+  if (horse.acc === 'crown') {
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.moveTo(4, -14); ctx.lineTo(6, -20); ctx.lineTo(9, -16); ctx.lineTo(12, -20); ctx.lineTo(14, -14); ctx.closePath(); ctx.fill();
+  } else if (horse.acc === 'bandana') {
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(4, -11, 10, 2.8);
+  } else if (horse.acc === 'horn') {
+    ctx.fillStyle = '#e879f9';
+    ctx.beginPath(); ctx.moveTo(12, -12); ctx.lineTo(19, -20); ctx.lineTo(15, -10); ctx.closePath(); ctx.fill();
+  } else if (horse.acc === 'glasses') {
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(10, -9, 5, 3.8);
+  } else if (horse.acc === 'star') {
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.arc(4, -14, 3, 0, Math.PI * 2); ctx.fill();
+  } else if (horse.acc === 'ribbon') {
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath(); ctx.arc(3, -12, 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function renderHorsePreviewCanvas(canvas, horse) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawChibiHorse(ctx, horse, canvas.width / 2 + 2, canvas.height / 2 + 6, canvas.width / 52, 0.3, {});
+}
+
+/* =========================================================
+   7. WEB AUDIO SFX & SYNTH BGM
+   ========================================================= */
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') { audioCtx.resume().catch(() => {}); }
+  return audioCtx;
+}
+function playTone(freq, dur = 0.09, type = 'sine', vol = 0.08) {
+  if (!state.sfxOn) return;
+  const ctx = ensureAudio(); if (!ctx) return;
+  try {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + dur);
+  } catch {}
+}
+function toggleSound() {
+  state.sfxOn = !state.sfxOn;
+  document.getElementById('btnSound').textContent = state.sfxOn ? '🔊 SFX ON' : '🔇 SFX OFF';
+}
+
+/* =========================================================
+   8. SCREEN NAVIGATION & LOBBY
+   ========================================================= */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const bar = document.getElementById('myHorseBar');
+  const me = state.players[0];
+  if (me && me.horseId && id !== 'scrLobby' && id !== 'scrPicker') {
+    bar.classList.remove('hidden');
+    if (id === 'scrRace') bar.classList.add('compact');
+    else bar.classList.remove('compact');
+    document.getElementById('mhbToggleBtn').textContent = bar.classList.contains('compact') ? '펼치기 ▼' : '접기 ▲';
+    renderMyHorseBar();
+  } else {
+    bar.classList.add('hidden');
+  }
+}
+function toggleMyHorseBar() {
+  const bar = document.getElementById('myHorseBar');
+  bar.classList.toggle('compact');
+  document.getElementById('mhbToggleBtn').textContent = bar.classList.contains('compact') ? '펼치기 ▼' : '접기 ▲';
+}
+function setOpt(key, val) {
+  state.settings[key] = val;
+  document.querySelectorAll(`.seg-group[data-setting="${key}"] .seg-btn`).forEach(btn => {
+    const bv = btn.dataset.val;
+    const match = (String(val) === bv) || (val === true && bv === '1') || (val === false && bv === '0');
+    btn.classList.toggle('active', match);
+  });
+}
+function renderLobbyPlayers() {
+  const box = document.getElementById('lobbyPlayerList');
+  box.innerHTML = state.players.map(p => `
+    <div class="player-row">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="slot-dot" style="background:${SLOT_COLORS[p.slot]}"></span>
+        <b>${p.name}</b>
+        ${p.isBot ? '<span style="font-size:11px;color:var(--text-muted)">(AI)</span>' : '<span style="font-size:11px;color:var(--accent)">(나)</span>'}
+      </div>
+      <div style="font-size:11.5px;color:var(--text-dim);">승수: <b style="color:#fff">${p.wins}</b></div>
+    </div>
+  `).join('');
+}
+function addBotPlayer() {
+  if (state.players.length >= 4) return;
+  const s = state.players.length;
+  state.players.push(makePlayer(s, `AI 도전자${s}`, true));
+  renderLobbyPlayers();
+}
+function startLocalSolo() {
+  state.mode = 'local';
+  initLocalPlayers();
+  renderLobbyPlayers();
+  proceedToPicker();
+}
+function createOnlineRoom() {
+  const code = Math.random().toString(36).substring(2, 6).toUpperCase();
+  state.mode = 'online'; state.roomCode = code; state.isHost = true;
+  document.getElementById('roomCodeChip').textContent = `ROOM: ${code}`;
+  document.getElementById('roomCodeChip').style.display = 'inline-block';
+  document.getElementById('btnCopyInvite').style.display = 'inline-flex';
+  addChatMessage('시스템', `온라인 방 ${code} 생성 완료! (현재 로컬 시뮬 폴백 연동)`, true);
+}
+function joinOnlineRoom() {
+  const c = (document.getElementById('inpRoomCode').value || '').trim().toUpperCase();
+  if (c.length !== 4) return addChatMessage('시스템', '4자리 방 코드를 입력해주세요.', true);
+  state.mode = 'online'; state.roomCode = c; state.isHost = false;
+  document.getElementById('roomCodeChip').textContent = `ROOM: ${c}`;
+  document.getElementById('roomCodeChip').style.display = 'inline-block';
+  addChatMessage('시스템', `방 ${c}에 입장 요청 완료.`, true);
+}
+function copyInviteLink() {
+  const url = `${location.origin}${location.pathname}?room=${state.roomCode}`;
+  try { navigator.clipboard.writeText(url); } catch {
+    const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  addChatMessage('시스템', `초대 링크 복사됨: ${url}`, true);
+}
+function returnToLobby() {
+  stopRaceLoop();
+  showScreen('scrLobby');
+  renderLobbyPlayers();
+}
+
+/* =========================================================
+   9. HORSE PICKER & MY HORSE BAR
+   ========================================================= */
+function proceedToPicker() {
+  const nick = (document.getElementById('inpNick').value || '트레이너1').trim();
+  if (state.players[0]) state.players[0].name = nick;
+  renderHorseGrid();
+  showScreen('scrPicker');
+}
+function filterHorses(style) {
+  state.pickerFilter = style;
+  document.querySelectorAll('#scrPicker .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.style === style));
+  renderHorseGrid();
+}
+function renderHorseGrid(targetId = 'horseGrid', selectable = true) {
+  const grid = document.getElementById(targetId);
+  const list = (targetId === 'horseGrid' && state.pickerFilter !== 'all')
+    ? HORSES.filter(h => h.style === state.pickerFilter)
+    : HORSES;
+  grid.innerHTML = list.map(h => {
+    const st = STYLES[h.style];
+    const sel = selectable && state.selectedHorseId === h.id ? 'selected' : '';
+    return `
+      <div class="horse-card ${sel}" ${selectable ? `onclick="selectHorse('${h.id}')"` : ''}>
+        <div class="hc-top">
+          <canvas class="hc-canvas" width="108" height="108" data-hid="${h.id}"></canvas>
+          <div>
+            <div class="hc-name">${h.name}</div>
+            <span class="style-badge ${h.style}">${st.name}</span>
+          </div>
+        </div>
+        <div class="terrain-2x2">
+          ${TERRAIN_CELL_HTML(h.t)}
+        </div>
+        <div class="hc-skill"><b>패시브:</b> ${h.passive}<br><b>스킬 [${h.skill}]:</b> ${h.skDesc}</div>
+        <div class="hc-stats">
+          <span>속<b>${h.stats.spd}</b></span>
+          <span>가<b>${h.stats.acc}</b></span>
+          <span>체<b>${h.stats.sta}</b></span>
+          <span>파<b>${h.stats.pow}</b></span>
+          <span>뒷<b>${h.stats.gut}</b></span>
+        </div>
+      </div>
+    `;
+  }).join('');
+  grid.querySelectorAll('canvas[data-hid]').forEach(cv => {
+    const h = HORSES.find(x => x.id === cv.dataset.hid);
+    if (h) renderHorsePreviewCanvas(cv, h);
+  });
+}
+function TERRAIN_CELL_HTML(tMap) {
+  return TERRAINS.map(tr => {
+    const g = tMap[tr.id] || 'B';
+    const pct = Math.round(GRADE_BONUS[g] * 100);
+    const sign = pct > 0 ? `+${pct}%` : `${pct}%`;
+    return `<div class="t-cell"><span>${tr.name}</span><span class="grade-${g}">${g} (${sign})</span></div>`;
+  }).join('');
+}
+function selectHorse(id) {
+  state.selectedHorseId = id;
+  document.getElementById('btnConfirmHorse').disabled = false;
+  const h = HORSES.find(x => x.id === id);
+  document.getElementById('pickerHint').textContent = `선택됨: ${h.name} (${STYLES[h.style].name})`;
+  renderHorseGrid();
+  playTone(540, 0.06, 'triangle', 0.07);
+}
+function pickRandomHorse() {
+  const h = HORSES[Math.floor(Math.random() * HORSES.length)];
+  selectHorse(h.id);
+}
+function confirmHorseSelection() {
+  if (!state.selectedHorseId) return;
+  const me = state.players[0];
+  me.horseId = state.selectedHorseId;
+  me.stats = { ...HORSES.find(h => h.id === me.horseId).stats };
+  me.augments = []; me.augsTriggered = {}; me.wins = 0; me.lastRank = 1;
+  // Assign unique random horses to AI bots
+  const used = new Set([me.horseId]);
+  state.players.slice(1).forEach(p => {
+    const pool = HORSES.filter(h => !used.has(h.id));
+    const pick = pool[Math.floor(Math.random() * pool.length)] || HORSES[0];
+    used.add(pick.id);
+    p.horseId = pick.id;
+    p.stats = { ...pick.stats };
+    p.augments = []; p.augsTriggered = {}; p.wins = 0; p.lastRank = p.slot + 1;
+  });
+  state.round = 1;
+  prepareRoundEnv();
+  beginPreRoundPhase();
+}
+
+function renderMyHorseBar() {
+  const me = state.players[0]; if (!me || !me.horseId) return;
+  const h = HORSES.find(x => x.id === me.horseId);
+  const st = STYLES[h.style];
+  renderHorsePreviewCanvas(document.getElementById('mhbAvatar'), h);
+  document.getElementById('mhbName').textContent = h.name;
+  const sb = document.getElementById('mhbStyle');
+  sb.textContent = st.name; sb.className = `style-badge ${h.style}`;
+  document.getElementById('mhbWins').textContent = `${me.wins} / ${state.settings.targetWins}승`;
+  const wInfo = WEATHER_INFO[state.weather];
+  document.getElementById('mhbNextEnv').textContent = `다음: ${wInfo.icon} ${wInfo.name} · ${state.terrainOrder.map(id => TERRAINS.find(t=>t.id===id).name).join('→')}`;
+  document.getElementById('mhbSkillLine').textContent = `패시브: ${h.passive} | 스킬 [${h.skill}]: ${h.skDesc}`;
+  document.getElementById('mhbStats').innerHTML = Object.keys(STAT_META).map(k => `
+    <div class="mhb-stat" title="${STAT_META[k].desc}">
+      <span class="lbl">${STAT_META[k].name}</span>
+      <span class="val">${me.stats[k]}</span>
+    </div>
+  `).join('');
+  document.getElementById('mhbTerrains').innerHTML = TERRAIN_CELL_HTML(h.t);
+  const augBox = document.getElementById('mhbAugs');
+  if (!me.augments.length) {
+    augBox.innerHTML = `<span style="font-size:11px;color:var(--text-muted)">아직 획득한 증강 없음</span>`;
+  } else {
+    augBox.innerHTML = me.augments.map(aid => {
+      const a = AUG_MAP[aid]; const cnt = me.augsTriggered[aid] || 0;
+      return `<span class="aug-chip ${a.tier}" data-aug-chip="${aid}" title="${a.desc}">${a.icon} ${a.name} <span class="aug-cnt">×${cnt}</span></span>`;
+    }).join('');
+  }
+}
+
+/* =========================================================
+   10. PRE-ROUND: ENV, AUGMENT, TRAINING
+   ========================================================= */
+function prepareRoundEnv() {
+  state.roundSeed = (Date.now() ^ (state.round * 2654435761)) >>> 0;
+  const rng = mulberry32(state.roundSeed);
+  state.terrainOrder = ['grass', 'up', 'mud', 'down'];
+  if (state.settings.shuffleTerrain) {
+    for (let i = state.terrainOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [state.terrainOrder[i], state.terrainOrder[j]] = [state.terrainOrder[j], state.terrainOrder[i]];
+    }
+  }
+  if (state.settings.randomWeather) {
+    const ws = ['sunny', 'sunny', 'rain', 'wind'];
+    state.weather = ws[Math.floor(rng() * ws.length)];
+  } else {
+    state.weather = 'sunny';
+  }
+}
+function beginPreRoundPhase() {
+  const isAugRound = (state.round === 1) || (state.round % state.settings.augEvery === 0);
+  if (isAugRound) {
+    openAugmentPhase();
+  } else {
+    openTrainingPhase();
+  }
+}
+function openAugmentPhase() {
+  const r = state.round;
+  // Round-scaled tier probabilities
+  let tier = 'silver';
+  const roll = Math.random();
+  if (r >= 5) tier = roll < 0.45 ? 'prism' : roll < 0.85 ? 'gold' : 'silver';
+  else if (r >= 3) tier = roll < 0.25 ? 'prism' : roll < 0.7 ? 'gold' : 'silver';
+  else tier = roll < 0.12 ? 'prism' : roll < 0.55 ? 'gold' : 'silver';
+  state.augTier = tier;
+  const me = state.players[0];
+  state.rerollsLeft = (me.lastRank >= 3) ? 2 : 1;
+  rollAugmentChoices();
+  showScreen('scrAugment');
+}
+function rollAugmentChoices() {
+  const me = state.players[0];
+  const pool = AUGMENTS.filter(a => a.tier === state.augTier && !me.augments.includes(a.id));
+  const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+  state.augChoices = shuffled.slice(0, 3);
+  const tLabel = state.augTier === 'prism' ? '프리즘' : state.augTier === 'gold' ? '골드' : '실버';
+  document.getElementById('augHeaderTitle').textContent = `⚡ R${state.round} 증강 선택`;
+  const badge = document.getElementById('augTierBadge');
+  badge.textContent = tLabel; badge.className = `aug-tier ${state.augTier}`;
+  const rrBtn = document.getElementById('btnRerollAug');
+  rrBtn.textContent = `🔄 리롤 (남음: ${state.rerollsLeft})`;
+  rrBtn.disabled = state.rerollsLeft <= 0;
+  document.getElementById('augGrid').innerHTML = state.augChoices.map(a => `
+    <button class="aug-card ${a.tier}" onclick="pickAugment('${a.id}')">
+      <span class="aug-tier ${a.tier}">${tLabel}</span>
+      <div class="aug-icon">${a.icon}</div>
+      <div class="aug-title">${a.name}</div>
+      <div class="aug-desc">${a.desc}</div>
+    </button>
+  `).join('');
+}
+function rerollAugments() {
+  if (state.rerollsLeft <= 0) return;
+  state.rerollsLeft--;
+  playTone(440, 0.08, 'sine', 0.06);
+  rollAugmentChoices();
+}
+function pickAugment(id) {
+  const me = state.players[0];
+  me.augments.push(id);
+  if (id === 'p_allin') {
+    Object.keys(me.stats).forEach(k => me.stats[k] += 12);
+  }
+  // Bots pick matching tier augments
+  state.players.slice(1).forEach(p => {
+    const pool = AUGMENTS.filter(a => a.tier === state.augTier && !p.augments.includes(a.id));
+    if (pool.length) {
+      const bp = pool[Math.floor(Math.random() * pool.length)];
+      p.augments.push(bp.id);
+      if (bp.id === 'p_allin') Object.keys(p.stats).forEach(k => p.stats[k] += 12);
+    }
+  });
+  playTone(720, 0.12, 'triangle', 0.09);
+  startRace();
+}
+
+function openTrainingPhase() {
+  const me = state.players[0];
+  const h = HORSES.find(x => x.id === me.horseId);
+  const keys = Object.keys(STAT_META);
+  const jackpotKey = keys[Math.floor(Math.random() * keys.length)];
+  const recKey = (h.style === 'late' || h.style === 'mid') ? 'gut' : (h.style === 'lead' ? 'spd' : 'pow');
+  state.trainCards = keys.map(k => {
+    const isJ = k === jackpotKey;
+    const subKey = isJ ? keys[(keys.indexOf(k) + 1) % keys.length] : null;
+    const gain = isJ ? 10 : 8;
+    return { key: k, gain, isJackpot: isJ, subKey, subGain: isJ ? 2 : 0, isRec: k === recKey };
+  });
+  document.getElementById('trainHeaderTitle').textContent = `🏋️ R${state.round} 훈련 선택`;
+  document.getElementById('trainNextInfo').textContent = `${WEATHER_INFO[state.weather].icon} ${WEATHER_INFO[state.weather].name} · ${state.settings.trackDist}m`;
+  document.getElementById('trainGrid').innerHTML = state.trainCards.map(c => {
+    const m = STAT_META[c.key];
+    const cur = me.stats[c.key], nxt = cur + c.gain;
+    let impact = '';
+    if (c.key === 'spd') impact = `평상시 최고 속도 +${(c.gain * 0.35).toFixed(1)}%`;
+    else if (c.key === 'acc') impact = `출발·전환 탄력 +${(c.gain * 0.9).toFixed(1)}%`;
+    else if (c.key === 'sta') impact = `최대 지구력 +${c.gain * 12} (지침 방지)`;
+    else if (c.key === 'pow') impact = `오르막·진흙 감속 완화 +${(c.gain * 0.6).toFixed(1)}%`;
+    else impact = `막판 30% 속도 +${(c.gain * 0.45).toFixed(1)}% · 스킬 충전 +${(c.gain * 0.55).toFixed(1)}%`;
+    return `
+      <button class="train-card ${c.isJackpot ? 'jackpot' : ''}" onclick="pickTraining('${c.key}')">
+        ${c.isJackpot ? '<span class="tc-badge jackpot">대박 훈련!</span>' : ''}
+        ${c.isRec ? '<span class="tc-badge rec">추천!</span>' : ''}
+        <div style="font-size:24px;">${m.icon}</div>
+        <div style="font-size:15px;font-weight:900;">${m.name} (${m.short})</div>
+        <div class="tc-delta">${cur} → ${nxt} (+${c.gain})${c.subKey ? ` · ${STAT_META[c.subKey].name}+2` : ''}</div>
+        <div class="tc-impact">${impact}</div>
+      </button>
+    `;
+  }).join('');
+  showScreen('scrTrain');
+}
+function pickTraining(key) {
+  const me = state.players[0];
+  const card = state.trainCards.find(c => c.key === key);
+  me.stats[key] += card.gain;
+  if (card.subKey) me.stats[card.subKey] += card.subGain;
+  // Bots train randomly
+  state.players.slice(1).forEach(p => {
+    const ks = Object.keys(STAT_META);
+    const rk = ks[Math.floor(Math.random() * ks.length)];
+    p.stats[rk] += 8;
+  });
+  playTone(620, 0.1, 'triangle', 0.08);
+  startRace();
+}
+
+/* =========================================================
+   11. DETERMINISTIC RACE ENGINE (EXACT FORMULA FOR SIM + LIVE)
+   ========================================================= */
+let raceState = null;
+let raceRafId = null;
+let lastFrameTime = 0;
+
+function createRunner(p, horse, lane, roundSeed) {
+  const augSet = new Set(p.augments || []);
+  const startGauge = augSet.has('s_gel') ? 30 : 0;
+  return {
+    slot: p.slot,
+    name: p.name,
+    isBot: p.isBot,
+    horse,
+    stats: { ...p.stats },
+    augSet,
+    augTriggers: {},
+    lane, // 0..3
+    progress: 0, // 0..1
+    speed: 0,
+    hp: 600 + p.stats.sta * 12,
+    maxHp: 600 + p.stats.sta * 12,
+    gauge: startGauge,
+    skillUsedCount: 0,
+    skillTimer: 0,
+    slowTimer: 0,
+    ccImmune: 0,
+    boostTimer: 0,
+    boostPower: 0,
+    giantTimer: 0,
+    lastTerrainIdx: -1,
+    springCd: 12,
+    milestone20: 0,
+    flags: {},
+    finished: false,
+    finishTime: 0,
+    skillPopAt: null,
+    rank: lane + 1,
+    floatText: '',
+    floatTimer: 0,
+    lateralOffset: 0
+  };
+}
+
+function stepRaceSimulation(rs, dt, isLive) {
+  rs.elapsed += dt;
+  const distScale = 2400 / rs.dist; // 2400m -> ~37s baseline
+  const baseSpeed = 0.0272 * distScale;
+  const runners = rs.runners;
+
+  // Sort current ranks
+  const sorted = runners.slice().sort((a, b) => b.progress - a.progress);
+  sorted.forEach((r, idx) => r.rank = idx + 1);
+  const leaderProg = sorted[0].progress;
+
+  for (const r of runners) {
+    if (r.finished) continue;
+    const st = STYLES[r.horse.style];
+    const p = r.progress;
+    const tIdx = Math.min(3, Math.floor(p * 4));
+    const tId = rs.terrainOrder[tIdx];
+    const isLatePhase = p >= 0.70;
+
+    // Terrain transition trigger
+    if (tIdx !== r.lastTerrainIdx) {
+      r.lastTerrainIdx = tIdx;
+      if (r.augSet.has('s_rhythm') && tIdx > 0) triggerAug(r, 's_rhythm', 2.5, 0.12, '🎵 리듬!');
+      if (r.augSet.has('p_allin') && tIdx > 0) triggerAug(r, 'p_allin', 2.0, 0.10, '💎 올인원!');
+      if (r.augSet.has('g_ice') && tId === 'down') triggerAug(r, 'g_ice', 2.0, 0.08, '🏂 빙판!');
+    }
+
+    // Milestone 20%
+    if (r.augSet.has('g_shoe') && p >= (r.milestone20 + 1) * 0.20 && r.milestone20 < 4) {
+      r.milestone20++;
+      triggerAug(r, 'g_shoe', 2.0, 0.16, '🥇 말발굽!');
+    }
+
+    // Spring boots every 12s
+    if (r.augSet.has('g_spring')) {
+      r.springCd -= dt;
+      if (r.springCd <= 0) {
+        r.springCd = 12;
+        r.ccImmune = Math.max(r.ccImmune, 2.2);
+        triggerAug(r, 'g_spring', 2.2, 0.18, '🦘 도약!');
+      }
+    }
+
+    // One-shot progress augments
+    if (r.augSet.has('g_bolt')) {
+      if (p >= 0.45 && !r.flags.bolt45) { r.flags.bolt45 = true; triggerAug(r, 'g_bolt', 2.8, 0.18, '⚡ 번개!'); }
+      if (p >= 0.75 && !r.flags.bolt75) { r.flags.bolt75 = true; triggerAug(r, 'g_bolt', 2.8, 0.18, '⚡ 번개!'); }
+    }
+    if (r.augSet.has('p_giant')) {
+      if (p >= 0.40 && !r.flags.g40) { r.flags.g40 = true; r.giantTimer = 3.5; r.ccImmune = Math.max(r.ccImmune, 3.5); triggerAug(r, 'p_giant', 3.5, 0.20, '🦣 거대화!'); }
+      if (p >= 0.75 && !r.flags.g75) { r.flags.g75 = true; r.giantTimer = 3.5; r.ccImmune = Math.max(r.ccImmune, 3.5); triggerAug(r, 'p_giant', 3.5, 0.20, '🦣 거대화!'); }
+    }
+    if (r.augSet.has('p_overdrive') && p >= 0.70 && !r.flags.od) {
+      r.flags.od = true; triggerAug(r, 'p_overdrive', 5.0, 0.24, '🔥 오버드라이브!');
+    }
+    if (r.augSet.has('p_phoenix') && p >= 0.68 && !r.flags.phx) {
+      r.flags.phx = true; r.ccImmune = Math.max(r.ccImmune, 4.5); triggerAug(r, 'p_phoenix', 4.5, 0.22, '🕊️ 불사조!');
+    }
+    if (r.augSet.has('p_meteor') && p >= 0.68 && !r.flags.met) {
+      r.flags.met = true;
+      const pow = r.rank >= 3 ? 0.26 : 0.15;
+      triggerAug(r, 'p_meteor', 4.5, pow, '☄️ 별똥별!');
+    }
+    if (r.augSet.has('p_timeaccel') && p >= 0.55 && !r.flags.ta) {
+      r.flags.ta = true; r.gauge = Math.min(100, r.gauge + 40); triggerAug(r, 'p_timeaccel', 3.5, 0.28, '⏱️ 타임액셀!');
+    }
+    if (r.augSet.has('s_banana')) {
+      for (const mp of [0.20, 0.55]) {
+        const key = 'ban' + mp;
+        if (p >= mp && !r.flags[key]) {
+          r.flags[key] = true;
+          incAug(r, 's_banana');
+          if (isLive) rs.hazards.push({ prog: p - 0.012, owner: r.slot, life: 7 });
+        }
+      }
+    }
+
+    // Check hazards (bananas)
+    if (isLive && rs.hazards.length) {
+      for (const hz of rs.hazards) {
+        if (hz.life > 0 && hz.owner !== r.slot && Math.abs(r.progress - hz.prog) < 0.008) {
+          applySlow(r, 1.1, 0.24, '🍌 미끄럼!');
+          hz.life = 0;
+        }
+      }
+    }
+
+    // Phase multiplier
+    let mult = (p < 0.30) ? st.e : (p < 0.70 ? st.m : st.l);
+
+    // Base stats multiplier
+    mult *= (1 + (r.stats.spd - 50) * STAT_META.spd.perPt);
+    if (isLatePhase) mult *= (1 + (r.stats.gut - 50) * STAT_META.gut.perPt);
+    if (r.horse.style === 'late' && p >= 0.65) mult *= 1.045;
+
+    // Terrain grade bonus
+    let tGrade = r.horse.t[tId] || 'B';
+    if (r.augSet.has('p_rainbow')) tGrade = 'S';
+    let tBonus = GRADE_BONUS[tGrade];
+    if (tBonus < 0) {
+      // power mitigation on bad terrain
+      const mit = clamp((r.stats.pow - 45) * STAT_META.pow.perPt, 0, 0.5);
+      tBonus *= (1 - mit);
+      if (tId === 'mud' && r.augSet.has('s_mudboot')) tBonus *= 0.3;
+      if (tId === 'up' && r.augSet.has('s_climb')) tBonus *= 0.3;
+    }
+    if (r.augSet.has('p_phoenix') && r.flags.phx && tBonus < 0) tBonus = 0;
+    mult *= (1 + tBonus);
+
+    // Terrain-specific positive augments
+    if (tId === 'grass' && r.augSet.has('s_turf')) mult *= 1.09;
+    if (tId === 'mud' && r.augSet.has('s_mudboot')) mult *= 1.06;
+    if (tId === 'mud' && r.augSet.has('g_wave')) mult *= 1.18;
+    if (tId === 'up' && r.augSet.has('g_train')) mult *= 1.20;
+    if (tId === 'down' && r.augSet.has('s_glider')) mult *= 1.14;
+    if (tId === 'down' && r.augSet.has('g_ice')) mult *= 1.22;
+    if ((tId === 'down' || tId === 'grass') && r.augSet.has('p_windgod')) mult *= 1.19;
+    if (r.augSet.has('p_rainbow')) mult *= 1.08;
+    if (r.augSet.has('p_overdrive')) mult *= 1.09;
+    if (r.augSet.has('p_pony')) mult *= 1.11;
+
+    // Rocket start & twin turbo
+    if (r.augSet.has('s_rocket') && p < 0.10) mult *= 1.16;
+    if (r.augSet.has('p_twin') && (p < 0.15 || (p >= 0.45 && p < 0.60) || (p >= 0.75 && p < 0.95))) mult *= 1.18;
+
+    // Position-based catch-up & slipstream
+    const gap = leaderProg - p;
+    if (gap > 0.025 && gap < 0.13) {
+      mult *= (1 + 0.028 * st.slip);
+      if (r.augSet.has('s_slip')) mult *= 1.11;
+    }
+    if (r.augSet.has('g_magnet') && gap >= 0.10) {
+      mult *= 1.16;
+      if (!r.flags.magNote) { r.flags.magNote = true; incAug(r, 'g_magnet'); }
+    }
+    if (r.augSet.has('g_rubber') && r.rank >= 3) mult *= 1.10;
+    if (r.augSet.has('p_emperor')) mult *= (r.rank === 1 ? 1.10 : 1.15);
+
+    // Close battle ("접전")
+    const isClose = runners.some(o => o !== r && Math.abs(o.progress - p) < 0.05);
+    if (isClose && r.augSet.has('s_clutch')) mult *= 1.10;
+
+    // Weather micro-effects
+    if (rs.weather === 'wind') mult *= 1.02;
+
+    // Stamina drain
+    let drain = 14.5 * st.drain * (tId === 'up' ? 1.18 : tId === 'mud' ? 1.12 : 1.0);
+    if (r.augSet.has('p_emperor') && r.rank === 1) drain *= 0.7;
+    if (r.augSet.has('p_phoenix') && r.flags.phx) drain = 0;
+    r.hp = Math.max(0, r.hp - drain * dt);
+
+    if (r.hp / r.maxHp < 0.35 && r.augSet.has('s_honey') && !r.flags.honey) {
+      r.flags.honey = true;
+      r.hp = Math.min(r.maxHp, r.hp + r.maxHp * 0.30);
+      triggerAug(r, 's_honey', 2.2, 0.14, '🍯 꿀물!');
+    }
+    if (r.hp <= 0 && !(r.augSet.has('g_heart') && isLatePhase)) {
+      mult *= 0.80;
+    } else if (r.augSet.has('g_heart') && isLatePhase) {
+      mult *= 1.14;
+    }
+
+    // Active skill gauge fill (GUARANTEED LATE-GAME POP FIX!)
+    const rankBonus = 1 + (r.rank - 1) * 0.18;
+    const gutBonus = 1 + (r.stats.gut - 50) * 0.0055;
+    let chargeRate = 3.2 * rankBonus * gutBonus;
+    if ((r.horse.style === 'mid' || r.horse.style === 'late') && p >= 0.45) chargeRate *= 1.45;
+    if (r.augSet.has('s_gel')) chargeRate *= 1.22;
+    if (r.augSet.has('g_rubber') && r.rank >= 3) chargeRate *= 1.30;
+    if (r.augSet.has('p_hyper')) chargeRate *= 1.55;
+    if (r.skillTimer <= 0 && (r.skillUsedCount === 0 || (r.augSet.has('g_dual') && r.skillUsedCount < 2))) {
+      r.gauge = Math.min(100, r.gauge + chargeRate * dt);
+      // Force-cap check inside prime window so late-game horses never finish unspent!
+      const inWindow = p >= st.popMin && r.gauge >= 85;
+      if (r.gauge >= 100 || inWindow) {
+        r.gauge = 0;
+        r.skillUsedCount++;
+        r.skillPopAt = p;
+        const dur = r.horse.style === 'late' ? 4.0 : r.horse.style === 'mid' ? 3.7 : 3.3;
+        r.skillTimer = dur;
+        if (r.augSet.has('p_hyper')) { r.hp = Math.min(r.maxHp, r.hp + r.maxHp * 0.20); incAug(r, 'p_hyper'); }
+        if (r.augSet.has('g_dual') && r.skillUsedCount === 1) { r.gauge = 45; incAug(r, 'g_dual'); }
+        if (isLive) showCutIn(`${r.horse.name} · [${r.horse.skill}] 발동!`);
+      }
+    }
+
+    // Active timers
+    if (r.skillTimer > 0) {
+      r.skillTimer -= dt;
+      const skPow = (r.horse.style === 'late' ? 0.20 : 0.17) * (r.augSet.has('p_hyper') ? 1.35 : 1.0);
+      mult *= (1 + skPow);
+    }
+    if (r.boostTimer > 0) { r.boostTimer -= dt; mult *= (1 + r.boostPower); }
+    if (r.giantTimer > 0) r.giantTimer -= dt;
+    if (r.ccImmune > 0) r.ccImmune -= dt;
+    if (r.slowTimer > 0) { r.slowTimer -= dt; mult *= 0.76; }
+    if (r.floatTimer > 0) r.floatTimer -= dt;
+
+    // Gentle accel smoothing
+    const target = baseSpeed * mult;
+    const accelLerp = clamp(dt * (3.2 + (r.stats.acc - 50) * 0.04), 0.05, 0.45);
+    r.speed += (target - r.speed) * accelLerp;
+    r.progress += r.speed * dt;
+
+    if (r.progress >= 1.0) {
+      r.progress = 1.0;
+      r.finished = true;
+      r.finishTime = rs.elapsed;
+    }
+  }
+  if (isLive) rs.hazards = rs.hazards.filter(h => h.life > 0 && (h.life -= dt) > 0);
+}
+
+function triggerAug(r, id, dur, pow, label) {
+  r.boostTimer = Math.max(r.boostTimer, dur);
+  r.boostPower = Math.max(r.boostPower, pow);
+  r.floatText = label; r.floatTimer = 1.6;
+  incAug(r, id);
+}
+function incAug(r, id) {
+  r.augTriggers[id] = (r.augTriggers[id] || 0) + 1;
+  if (r.slot === 0 && state.players[0]) {
+    state.players[0].augsTriggered[id] = r.augTriggers[id];
+    const chip = document.querySelector(`[data-aug-chip="${id}"]`);
+    if (chip) {
+      const cnt = chip.querySelector('.aug-cnt');
+      if (cnt) cnt.textContent = `×${r.augTriggers[id]}`;
+      chip.classList.add('pulse');
+      setTimeout(() => chip.classList.remove('pulse'), 320);
+    }
+  }
+}
+function applySlow(r, dur, _pow, label) {
+  if (r.ccImmune > 0) {
+    if (r.augSet.has('g_shield')) triggerAug(r, 'g_shield', 2.0, 0.20, '💥 반발 터보!');
+    return;
+  }
+  const finalDur = r.augSet.has('s_rain') ? dur * 0.35 : dur;
+  r.slowTimer = Math.max(r.slowTimer, finalDur);
+  r.ccImmune = 3.0; // 3.0s anti-chain-CC shield
+  r.floatText = label; r.floatTimer = 1.4;
+}
+
+/* =========================================================
+   12. LIVE RACE LOOP & DIORAMA TRACK CANVAS
+   ========================================================= */
+function startRace() {
+  stopRaceLoop();
+  showScreen('scrRace');
+
+  // Pause winner music on race start by default
+  if (state.settings.musicDuringRace === 'pause') {
+    pausePlaybackKeepCursor();
+  }
+
+  // Assign lanes: R1 random, R2+ previous rank (1위 -> innermost lane 0)
+  const rng = mulberry32(state.roundSeed);
+  let ordered = state.players.slice();
+  if (state.round === 1) ordered.sort(() => rng() - 0.5);
+  else ordered.sort((a, b) => a.lastRank - b.lastRank);
+
+  const runners = ordered.map((p, idx) => createRunner(p, HORSES.find(h => h.id === p.horseId), idx, state.roundSeed));
+  raceState = {
+    dist: state.settings.trackDist,
+    terrainOrder: state.terrainOrder.slice(),
+    weather: state.weather,
+    runners,
+    hazards: [],
+    elapsed: 0,
+    countdown: 3.1,
+    started: false,
+    finished: false,
+    cutinTimer: 0
+  };
+
+  document.getElementById('raceRoundBadge').textContent = `R${state.round}`;
+  document.getElementById('raceDistBadge').textContent = `${state.settings.trackDist === 1800 ? '단거리' : state.settings.trackDist === 3000 ? '장거리' : '표준'} ${state.settings.trackDist}m`;
+  document.getElementById('raceWeatherBadge').textContent = `${WEATHER_INFO[state.weather].icon} ${WEATHER_INFO[state.weather].name}`;
+  addChatMessage('시스템', `🏁 R${state.round} (${state.settings.trackDist}m · ${WEATHER_INFO[state.weather].name}) 출발 준비!`, true);
+
+  resizeRaceCanvas();
+  lastFrameTime = performance.now();
+  raceRafId = requestAnimationFrame(raceFrame);
+}
+function stopRaceLoop() {
+  if (raceRafId) { cancelAnimationFrame(raceRafId); raceRafId = null; }
+}
+function setRaceSpeed(sp) {
+  state.raceSpeed = sp;
+  [1, 2, 3].forEach(n => document.getElementById('spd' + n).classList.toggle('active', n === sp));
+}
+function showCutIn(text) {
+  const el = document.getElementById('cutinBanner');
+  el.textContent = `✨ ${text}`;
+  el.classList.remove('hidden');
+  if (raceState) raceState.cutinTimer = 1.9;
+  playTone(880, 0.14, 'sawtooth', 0.06);
+}
+
+let raceCanvas, raceCtx;
+function resizeRaceCanvas() {
+  raceCanvas = document.getElementById('raceCanvas');
+  if (!raceCanvas) return;
+  const rect = raceCanvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  raceCanvas.width = Math.max(320, Math.floor(rect.width * dpr));
+  raceCanvas.height = Math.max(180, Math.floor(rect.height * dpr));
+  raceCtx = raceCanvas.getContext('2d');
+}
+window.addEventListener('resize', resizeRaceCanvas);
+
+function raceFrame(now) {
+  if (!raceState) return;
+  const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
+
+  if (raceState.cutinTimer > 0) {
+    raceState.cutinTimer -= rawDt;
+    if (raceState.cutinTimer <= 0) document.getElementById('cutinBanner').classList.add('hidden');
+  }
+
+  const cdEl = document.getElementById('countdownOverlay');
+  if (!raceState.started) {
+    raceState.countdown -= rawDt;
+    const n = Math.ceil(raceState.countdown);
+    if (n > 0) cdEl.innerHTML = `<div class="countdown-num">${n}</div>`;
+    else {
+      raceState.started = true;
+      cdEl.innerHTML = `<div class="countdown-num" style="color:#4ade80;">출발!</div>`;
+      playTone(880, 0.22, 'triangle', 0.1);
+      setTimeout(() => { cdEl.innerHTML = ''; }, 550);
+    }
+  } else if (!raceState.finished) {
+    const dt = (1 / 60);
+    const steps = Math.max(1, Math.round((rawDt * state.raceSpeed) / dt));
+    for (let i = 0; i < steps; i++) {
+      stepRaceSimulation(raceState, dt, true);
+      if (raceState.runners.every(r => r.finished)) {
+        raceState.finished = true;
+        finishRace();
+        break;
+      }
+    }
+  }
+
+  drawRaceTrack(raceState);
+  renderLiveRanks(raceState);
+  if (!raceState.finished) raceRafId = requestAnimationFrame(raceFrame);
+}
+
+// Compute XY on rounded-rectangle stadium track
+function trackPoint(prog, laneOffset, w, h) {
+  const cx = w / 2, cy = h / 2;
+  const rx = w * 0.40 - laneOffset;
+  const ry = h * 0.34 - laneOffset * 0.72;
+  const ang = -Math.PI / 2 + prog * Math.PI * 2;
+  // Superellipse rounded rectangle feel
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  const p = 0.72;
+  const x = cx + Math.sign(ca) * Math.pow(Math.abs(ca), p) * rx;
+  const y = cy + Math.sign(sa) * Math.pow(Math.abs(sa), p) * ry;
+  return { x, y, ang };
+}
+
+function drawRaceTrack(rs) {
+  if (!raceCtx) return;
+  const ctx = raceCtx, w = raceCanvas.width, h = raceCanvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Stadium grass backdrop
+  const bg = ctx.createRadialGradient(w/2, h/2, h*0.1, w/2, h/2, w*0.65);
+  bg.addColorStop(0, '#235e34'); bg.addColorStop(1, '#12301b');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+  // Grandstand crowd dots (top)
+  for (let i = 0; i < 42; i++) {
+    const gx = w * 0.14 + (i / 41) * w * 0.72;
+    const gy = h * 0.04 + Math.sin(rs.elapsed * 8 + i) * 2.5;
+    ctx.fillStyle = ['#fde047','#fb7185','#38bdf8','#f8fafc','#34d399'][i % 5];
+    ctx.beginPath(); ctx.arc(gx, gy, Math.max(2.5, w * 0.0045), 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Draw 4 textured terrain quadrants
+  const band = Math.max(46, Math.min(w, h) * 0.145);
+  for (let q = 0; q < 4; q++) {
+    const tId = rs.terrainOrder[q];
+    const tInfo = TERRAINS.find(t => t.id === tId);
+    const p0 = q * 0.25, p1 = (q + 1) * 0.25;
+    ctx.save();
+    ctx.strokeStyle = tInfo.color;
+    ctx.lineWidth = band;
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    for (let s = 0; s <= 36; s++) {
+      const pt = trackPoint(p0 + (p1 - p0) * (s / 36), 0, w, h);
+      if (s === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.stroke();
+
+    // Terrain full-name label on mid-quadrant
+    const mid = trackPoint(p0 + 0.125, -band * 0.56, w, h);
+    ctx.fillStyle = '#fef9c3';
+    ctx.font = `900 ${Math.max(11, Math.round(w * 0.015))}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(tInfo.name, mid.x, mid.y);
+    ctx.restore();
+  }
+
+  // Central pond & scoreboard
+  ctx.save();
+  ctx.fillStyle = '#0e4c6b';
+  ctx.beginPath(); ctx.ellipse(w/2, h/2, w*0.18, h*0.13, 0, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = `900 ${Math.max(12, Math.round(w*0.02))}px sans-serif`;
+  ctx.textAlign = 'center';
+  const maxP = Math.max(...rs.runners.map(r => r.progress));
+  ctx.fillText(`R${state.round} · ${Math.round(maxP*100)}%`, w/2, h/2 + 6);
+  document.getElementById('racePhaseBadge').textContent = maxP < 0.30 ? '초반 구간 (0~30%)' : maxP < 0.70 ? '중반 구간 (30~70%)' : '🔥 막판 스퍼트 (70~100%)';
+  ctx.restore();
+
+  // Start / Finish Gate at 0%
+  const gA = trackPoint(0, -band*0.52, w, h), gB = trackPoint(0, band*0.52, w, h);
+  ctx.save();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.setLineDash([8, 6]);
+  ctx.beginPath(); ctx.moveTo(gA.x, gA.y); ctx.lineTo(gB.x, gB.y); ctx.stroke();
+  ctx.restore();
+
+  // 70% Final Spurt glowing red/gold line
+  const sA = trackPoint(0.70, -band*0.54, w, h), sB = trackPoint(0.70, band*0.54, w, h);
+  ctx.save();
+  ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5;
+  ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#fde047';
+  ctx.font = `900 ${Math.max(10, Math.round(w*0.013))}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('막판 스퍼트 70%', sA.x, sA.y - 8);
+
+  // Banana hazards
+  for (const hz of rs.hazards) {
+    const pt = trackPoint(hz.prog, 0, w, h);
+    ctx.font = `${Math.round(w * 0.022)}px sans-serif`;
+    ctx.fillText('🍌', pt.x, pt.y + 6);
+  }
+
+  // Runners (lane 0..3 -> merge smoothly after 14%!)
+  const unit = Math.max(0.7, w / 960);
+  const drawList = rs.runners.slice().sort((a, b) => a.progress - b.progress);
+  for (const r of drawList) {
+    const mergeT = clamp((r.progress - 0.14) / 0.10, 0, 1);
+    const laneOff = (r.lane - 1.5) * (band * 0.21) * (1 - mergeT);
+    const pt = trackPoint(r.progress, laneOff, w, h);
+
+    // Slot ring on ground
+    ctx.save();
+    ctx.strokeStyle = r.slot === 0 ? '#facc15' : SLOT_COLORS[r.slot];
+    ctx.lineWidth = r.slot === 0 ? 3.5 : 2.2;
+    ctx.beginPath(); ctx.ellipse(pt.x, pt.y + 12 * unit, 16 * unit, 6 * unit, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    const aura = r.skillTimer > 0 ? '#e879f9' : r.boostTimer > 0 ? '#facc15' : null;
+    drawChibiHorse(ctx, r.horse, pt.x, pt.y, unit * 1.05, rs.elapsed, { running: rs.started && !r.finished, giant: r.giantTimer > 0, auraColor: aura });
+
+    // Overhead name + saddle number
+    ctx.save();
+    const label = `${r.slot === 0 ? '★ ' : ''}${r.name}`;
+    ctx.font = `900 ${Math.max(11, Math.round(12 * unit))}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(10,14,22,0.82)';
+    const tw = ctx.measureText(label).width + 14;
+    ctx.fillRect(pt.x - tw/2, pt.y - 38 * unit, tw, 18 * unit);
+    ctx.fillStyle = r.slot === 0 ? '#fde047' : '#ffffff';
+    ctx.fillText(label, pt.x, pt.y - 25 * unit);
+    if (r.floatTimer > 0 && r.floatText) {
+      ctx.fillStyle = '#fef08a';
+      ctx.font = `900 ${Math.max(11, Math.round(13 * unit))}px sans-serif`;
+      ctx.fillText(r.floatText, pt.x, pt.y - 46 * unit);
+    }
+    ctx.restore();
+  }
+
+  // Weather rain streaks
+  if (rs.weather === 'rain') {
+    ctx.save(); ctx.strokeStyle = 'rgba(147,197,253,0.4)'; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 45; i++) {
+      const rx = ((i * 73 + rs.elapsed * 260) % w);
+      const ry = ((i * 97 + rs.elapsed * 620) % h);
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 8, ry + 18); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function renderLiveRanks(rs) {
+  const sorted = rs.runners.slice().sort((a, b) => (a.finished && b.finished) ? a.finishTime - b.finishTime : b.progress - a.progress);
+  document.getElementById('liveRanks').innerHTML = sorted.map((r, i) => `
+    <div class="lr-card ${r.slot === 0 ? 'me' : ''}">
+      <div class="lr-top">
+        <span><b style="color:${SLOT_COLORS[r.slot]}">${i+1}위</b> ${r.name}</span>
+        <span>${Math.round(r.progress * 100)}%</span>
+      </div>
+      <div style="font-size:10px;color:var(--text-dim);">체력 ${Math.round(r.hp / r.maxHp * 100)}%</div>
+      <div class="bar-bg"><div class="bar-fill hp" style="width:${r.hp / r.maxHp * 100}%"></div></div>
+      <div style="font-size:10px;color:var(--text-dim);margin-top:2px;">스킬 ${r.skillUsedCount > 0 && !r.augSet.has('g_dual') ? '발동 완료' : Math.round(r.gauge) + '%'}</div>
+      <div class="bar-bg"><div class="bar-fill sk" style="width:${r.skillUsedCount > 0 && !r.augSet.has('g_dual') ? 100 : r.gauge}%"></div></div>
+    </div>
+  `).join('');
+}
+
+/* =========================================================
+   13. RACE FINISH & CONTINUOUS WINNER MUSIC
+   ========================================================= */
+function finishRace() {
+  stopRaceLoop();
+  const sorted = raceState.runners.slice().sort((a, b) => a.finishTime - b.finishTime);
+  const winnerRunner = sorted[0];
+  const winnerPlayer = state.players.find(p => p.slot === winnerRunner.slot);
+  winnerPlayer.wins++;
+  sorted.forEach((r, idx) => {
+    const p = state.players.find(x => x.slot === r.slot);
+    if (p) p.lastRank = idx + 1;
+  });
+
+  // Winner music handling (Continuous playback on repeat win!)
+  const wSong = winnerPlayer.song || mySong;
+  const songKey = `${wSong.type}|${wSong.videoId || ''}|${wSong.start || 0}|${wSong.title || ''}`;
+  const isSameWinner = (winnerPlayer.slot === state.lastWinningSlot && songKey === state.lastSongKey);
+  state.lastWinningSlot = winnerPlayer.slot;
+  state.lastSongKey = songKey;
+
+  const mBadge = document.getElementById('resultMusicBadge');
+  mBadge.style.display = 'inline-flex';
+  if (isSameWinner) {
+    mBadge.textContent = `🔁 연속 우승! 이전 재생 위치에서 이어서 재생: ${wSong.title}`;
+    resumePlaybackKeepCursor(wSong);
+    addChatMessage('시스템', `🔁 ${winnerPlayer.name} 연속 우승! 노래를 처음부터 다시 틀지 않고 이어서 재생합니다!`, true);
+  } else {
+    mBadge.textContent = `🎵 우승 라이브: ${wSong.title}`;
+    playSongFromStart(wSong);
+    addChatMessage('시스템', `🏆 R${state.round} 우승: ${winnerPlayer.name} (${winnerRunner.horse.name})!`, true);
+  }
+
+  // Playful AI banter in local mode
+  if (state.mode === 'local') {
+    const lines = ['와 역전 실화냐ㅋㅋㅋ', '막판 스퍼트 지렸다!', '다음 판은 내가 1착!', '노래 좋다🎵'];
+    const bot = state.players[1 + Math.floor(Math.random() * (state.players.length - 1))];
+    if (bot) setTimeout(() => addChatMessage(bot.name, lines[Math.floor(Math.random() * lines.length)], false), 650);
+  }
+
+  document.getElementById('resultTitle').textContent = `🏁 R${state.round} 결과`;
+  document.getElementById('resultTbody').innerHTML = sorted.map((r, i) => {
+    const p = state.players.find(x => x.slot === r.slot);
+    return `
+      <tr style="${r.slot === 0 ? 'background:rgba(245,185,66,0.1);font-weight:800;' : ''}">
+        <td><b>${i+1}위</b></td>
+        <td><span style="color:${SLOT_COLORS[r.slot]}">●</span> ${r.name} (${r.horse.name})</td>
+        <td>${STYLES[r.horse.style].name}</td>
+        <td>${r.finishTime.toFixed(2)}초</td>
+        <td>${r.skillPopAt !== null ? Math.round(r.skillPopAt * 100) + '%' : '미발동'}</td>
+        <td><b>${p.wins}</b> / ${state.settings.targetWins}승</td>
+      </tr>
+    `;
+  }).join('');
+
+  const banner = document.getElementById('resultMatchBanner');
+  const nextBtn = document.getElementById('btnNextRound');
+  if (winnerPlayer.wins >= state.settings.targetWins) {
+    banner.style.display = 'block';
+    banner.textContent = `🎉 최종 우승: ${winnerPlayer.name} (${winnerPlayer.wins}승 달성)!`;
+    nextBtn.textContent = '🔄 새 매치 시작';
+  } else {
+    banner.style.display = 'none';
+    nextBtn.textContent = `▶ R${state.round + 1} 진행`;
+  }
+  showScreen('scrResult');
+}
+function nextRound() {
+  const anyWon = state.players.some(p => p.wins >= state.settings.targetWins);
+  if (anyWon) {
+    state.players.forEach(p => { p.wins = 0; p.augments = []; p.augsTriggered = {}; p.stats = { ...HORSES.find(h=>h.id===p.horseId).stats }; });
+    state.round = 1;
+  } else {
+    state.round++;
+  }
+  prepareRoundEnv();
+  beginPreRoundPhase();
+}
+
+/* =========================================================
+   14. YOUTUBE DOCK, COMMENT IMPORTER & ERROR 153 FIXES
+   ========================================================= */
+const IS_VALID_HTTP_ORIGIN = location.protocol === 'http:' || location.protocol === 'https:';
+let ytPlayer = null;
+let ytPlaying = false;
+let currentSongObj = mySong;
+
+function toggleYtDock() {
+  const dock = document.getElementById('ytDock');
+  dock.classList.toggle('collapsed');
+  document.getElementById('ytToggleArrow').textContent = dock.classList.contains('collapsed') ? '▲' : '▼';
+}
+function openSongModal() {
+  renderSongList();
+  document.getElementById('modalSong').classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function switchSongTab(tab) {
+  document.querySelectorAll('#modalSong .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.stab === tab));
+  ['chart','comment','custom','mp3','synth'].forEach(t => {
+    document.getElementById('stab' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = (t === tab) ? 'block' : 'none';
+  });
+}
+function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+function renderSongList() {
+  const q = (document.getElementById('songSearch').value || '').toLowerCase();
+  document.getElementById('curSongLabel').textContent = mySong.title;
+  const box = document.getElementById('songList');
+  box.innerHTML = songList
+    .filter(s => !q || s.title.toLowerCase().includes(q))
+    .map(s => {
+      const sel = (mySong.type === 'yt' && mySong.start === s.start && mySong.title === s.title) ? 'selected' : '';
+      return `
+        <div class="song-row ${sel}">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.title}</div>
+            <div style="font-size:11px;color:var(--text-muted);">${fmtTime(s.start)} ~ ${fmtTime(s.end)}</div>
+          </div>
+          <button class="btn btn-sm btn-primary" onclick="selectYtSong(${s.start},${s.end},'${s.title.replace(/'/g,"\\'")}')">선택</button>
+        </div>
+      `;
+    }).join('');
+}
+function selectYtSong(start, end, title) {
+  mySong = { type:'yt', videoId: DEFAULT_YT_VIDEO_ID, start, end, title };
+  safeLS.set('dagdak_mysong_v2', mySong);
+  if (state.players[0]) state.players[0].song = mySong;
+  renderSongList();
+  document.getElementById('ytTitle').textContent = `🎵 ${title}`;
+  playTone(660, 0.08, 'sine', 0.06);
+}
+function pickRandomSong() {
+  const s = songList[Math.floor(Math.random() * songList.length)];
+  selectYtSong(s.start, s.end, s.title);
+}
+function previewSelectedSong() { playSongFromStart(mySong); }
+
+function parseTimestampToSec(ts) {
+  const parts = ts.split(':').map(Number);
+  if (parts.some(isNaN)) return null;
+  if (parts.length === 3) return parts[0]*3600 + parts[1]*60 + parts[2];
+  if (parts.length === 2) return parts[0]*60 + parts[1];
+  return null;
+}
+function applyCommentTimeline() {
+  const raw = document.getElementById('commentTimelineInput').value || '';
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const parsed = [];
+  const re = /(\d{1,2}:\d{2}(?::\d{2})?)/;
+  for (const line of lines) {
+    const m = line.match(re);
+    if (!m) continue;
+    const sec = parseTimestampToSec(m[1]);
+    if (sec === null) continue;
+    const title = line.replace(m[0], '').replace(/[\[\]|•\-]+/g, ' ').replace(/\s+/g, ' ').trim() || `트랙 ${fmtTime(sec)}`;
+    parsed.push({ start: sec, end: sec + 210, title });
+  }
+  if (!parsed.length) return addChatMessage('시스템', '인식된 타임라인이 없습니다. 예: 00:00 가수 - 제목', true);
+  parsed.sort((a, b) => a.start - b.start);
+  for (let i = 0; i < parsed.length - 1; i++) {
+    parsed[i].end = Math.max(parsed[i].start + 30, parsed[i+1].start - 1);
+  }
+  songList = parsed;
+  safeLS.set('dagdak_songs_v2', songList);
+  switchSongTab('chart');
+  renderSongList();
+  addChatMessage('시스템', `✅ 댓글 타임라인 ${parsed.length}곡 자동 등록 완료!`, true);
+}
+function restoreDefaultSongs() {
+  songList = DEFAULT_SONGS.slice();
+  safeLS.set('dagdak_songs_v2', songList);
+  renderSongList();
+  addChatMessage('시스템', '기본 32곡 목록으로 복원되었습니다.', true);
+}
+function applyCustomYtSong() {
+  let vid = (document.getElementById('custYtId').value || DEFAULT_YT_VIDEO_ID).trim();
+  const m = vid.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (m) vid = m[1];
+  const start = Math.max(0, Number(document.getElementById('custStart').value) || 0);
+  const end = Math.max(start + 10, Number(document.getElementById('custEnd').value) || start + 200);
+  const title = (document.getElementById('custTitle').value || '커스텀 우승곡').trim();
+  mySong = { type:'yt', videoId: vid, start, end, title };
+  safeLS.set('dagdak_mysong_v2', mySong);
+  if (state.players[0]) state.players[0].song = mySong;
+  playSongFromStart(mySong);
+}
+function handleMp3File(e) {
+  const f = e.target.files?.[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  const au = document.getElementById('localAudioEl');
+  au.src = url;
+  mySong = { type:'mp3', url, start:0, end:9999, title: f.name };
+  if (state.players[0]) state.players[0].song = mySong;
+  document.getElementById('ytTitle').textContent = `🎵 ${f.name}`;
+}
+function selectSynthSong() {
+  state.musicMode = 'synth';
+  document.getElementById('ytModeSel').value = 'synth';
+  mySong = { type:'synth', start:0, end:9999, title:'내장 신스 BGM' };
+  if (state.players[0]) state.players[0].song = mySong;
+  playSongFromStart(mySong);
+}
+function changeMusicMode(m) { state.musicMode = m; }
+
+function playSongFromStart(song) {
+  currentSongObj = song || mySong;
+  document.getElementById('ytTitle').textContent = `🎵 ${currentSongObj.title}`;
+  document.getElementById('ytDot').className = 'yt-dot';
+  if (currentSongObj.type === 'mp3') {
+    const au = document.getElementById('localAudioEl');
+    au.currentTime = 0; au.play().catch(() => {}); ytPlaying = true; return;
+  }
+  if (state.musicMode === 'synth' || currentSongObj.type === 'synth' || !IS_VALID_HTTP_ORIGIN) {
+    startSynthLoop(); return;
+  }
+  const host = document.getElementById('ytPlayerHost');
+  const vid = currentSongObj.videoId || DEFAULT_YT_VIDEO_ID;
+  const st = currentSongObj.start || 0;
+  host.innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${vid}?start=${st}&autoplay=1&enablejsapi=1&rel=0" frameborder="0" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+  ytPlaying = true;
+}
+function resumePlaybackKeepCursor(song) {
+  currentSongObj = song || mySong;
+  document.getElementById('ytTitle').textContent = `🔁 ${currentSongObj.title}`;
+  document.getElementById('ytDot').className = 'yt-dot';
+  if (currentSongObj.type === 'mp3') {
+    const au = document.getElementById('localAudioEl');
+    au.play().catch(() => {}); ytPlaying = true; return;
+  }
+  if (state.musicMode === 'synth' || currentSongObj.type === 'synth') {
+    startSynthLoop(); return;
+  }
+  // Keep iframe alive (never reload src!) and send playVideo postMessage
+  const ifr = document.querySelector('#ytPlayerHost iframe');
+  if (ifr && ifr.contentWindow) {
+    ifr.contentWindow.postMessage(JSON.stringify({ event:'command', func:'playVideo', args:[] }), '*');
+    ytPlaying = true;
+  } else {
+    playSongFromStart(currentSongObj);
+  }
+}
+function pausePlaybackKeepCursor() {
+  document.getElementById('ytDot').className = 'yt-dot paused';
+  if (currentSongObj?.type === 'mp3') {
+    const au = document.getElementById('localAudioEl');
+    state.audioPausedAt = au.currentTime; au.pause();
+  }
+  const ifr = document.querySelector('#ytPlayerHost iframe');
+  if (ifr && ifr.contentWindow) {
+    ifr.contentWindow.postMessage(JSON.stringify({ event:'command', func:'pauseVideo', args:[] }), '*');
+  }
+  stopSynthLoop();
+  ytPlaying = false;
+}
+function ytPlayPause() {
+  if (ytPlaying) pausePlaybackKeepCursor();
+  else resumePlaybackKeepCursor(currentSongObj);
+}
+function openYtPopup() {
+  const vid = currentSongObj?.videoId || DEFAULT_YT_VIDEO_ID;
+  const st = currentSongObj?.start || 0;
+  window.open(`https://www.youtube.com/watch?v=${vid}&t=${st}s`, 'dagdak_yt', 'width=520,height=380');
+}
+
+let synthTimer = null;
+function startSynthLoop() {
+  stopSynthLoop(); ytPlaying = true;
+  const notes = [261.63, 329.63, 392.00, 523.25, 440.00, 392.00, 329.63, 293.66];
+  synthTimer = setInterval(() => {
+    playTone(notes[state.synthCursor % notes.length], 0.16, 'triangle', 0.045);
+    state.synthCursor++;
+  }, 260);
+}
+function stopSynthLoop() { if (synthTimer) { clearInterval(synthTimer); synthTimer = null; } }
+
+/* =========================================================
+   15. BALANCE SIMULATOR (EXACT SAME FORMULA)
+   ========================================================= */
+function openBalanceModal() {
+  document.getElementById('modalBalance').classList.add('open');
+}
+function runBalanceSim(n = 400) {
+  const styleWins = { lead:0, chase:0, mid:0, late:0 };
+  const stylePops = { lead:[], chase:[], mid:[], late:[] };
+  const horseWins = Object.fromEntries(HORSES.map(h => [h.id, 0]));
+  const horseRuns = Object.fromEntries(HORSES.map(h => [h.id, 0]));
+
+  for (let i = 0; i < n; i++) {
+    const pool = HORSES.slice().sort(() => Math.random() - 0.5).slice(0, 4);
+    const rs = {
+      dist: state.settings.trackDist,
+      terrainOrder: ['grass','up','mud','down'].sort(() => Math.random() - 0.5),
+      weather: ['sunny','rain','wind'][Math.floor(Math.random()*3)],
+      runners: pool.map((h, idx) => {
+        horseRuns[h.id]++;
+        return createRunner({ slot:idx, name:h.name, isBot:true, stats:{...h.stats}, augments:[] }, h, idx, i+1);
+      }),
+      hazards: [],
+      elapsed: 0
+    };
+    while (!rs.runners.every(r => r.finished) && rs.elapsed < 120) {
+      stepRaceSimulation(rs, 1/30, false);
+    }
+    const w = rs.runners.slice().sort((a,b) => a.finishTime - b.finishTime)[0];
+    horseWins[w.horse.id]++;
+    styleWins[w.horse.style]++;
+    rs.runners.forEach(r => { if (r.skillPopAt !== null) stylePops[r.horse.style].push(r.skillPopAt); });
+  }
+
+  document.getElementById('simMeta').textContent = `${n}경기 완료 (${state.settings.trackDist}m 기준)`;
+  const styleRows = Object.keys(STYLES).map(k => {
+    const pops = stylePops[k];
+    const avgPop = pops.length ? Math.round((pops.reduce((a,b)=>a+b,0)/pops.length)*100) + '%' : '-';
+    const wr = ((styleWins[k] / n) * 100).toFixed(1);
+    return `
+      <div class="sim-bar-row">
+        <span><b>${STYLES[k].name}</b> (${avgPop})</span>
+        <div class="sim-bar-track"><div class="sim-bar-fill" style="width:${wr}%"></div></div>
+        <b>${wr}%</b>
+      </div>
+    `;
+  }).join('');
+  const hRows = HORSES.map(h => {
+    const wr = horseRuns[h.id] ? ((horseWins[h.id]/horseRuns[h.id])*100).toFixed(1) : '0.0';
+    return `
+      <div class="sim-bar-row">
+        <span>${h.name}</span>
+        <div class="sim-bar-track"><div class="sim-bar-fill" style="width:${Math.min(100, wr*2)}%;background:linear-gradient(90deg,#f5b942,#ff6b4a)"></div></div>
+        <b>${wr}%</b>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('simResults').innerHTML = `
+    <div class="mhb-box" style="margin-bottom:10px;">
+      <div class="mhb-box-title">전법별 승률 & 평균 스킬 발동 시점</div>
+      ${styleRows}
+    </div>
+    <div class="mhb-box">
+      <div class="mhb-box-title">20마리 개별 승률</div>
+      ${hRows}
+    </div>
+  `;
+}
+
+/* =========================================================
+   16. GLOSSARY, ENCYCLOPEDIA & LIVE CHAT
+   ========================================================= */
+function openGlossaryModal() { document.getElementById('modalGlossary').classList.add('open'); }
+function openEncyclopediaModal() {
+  renderHorseGrid('encycGrid', false);
+  document.getElementById('modalEncyc').classList.add('open');
+}
+
+let chatUnread = 0;
+function toggleChatDrawer() {
+  const d = document.getElementById('chatDrawer');
+  d.classList.toggle('open');
+  if (d.classList.contains('open')) {
+    chatUnread = 0;
+    document.getElementById('chatUnread').classList.remove('show');
+    const box = document.getElementById('chatMessages');
+    box.scrollTop = box.scrollHeight;
+  }
+}
+function addChatMessage(who, text, isSys = false) {
+  const box = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg' + (isSys ? ' sys' : '');
+  div.innerHTML = isSys ? text : `<span class="who" style="color:var(--accent)">${who}:</span>${text}`;
+  box.appendChild(div);
+  while (box.children.length > 50) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+
+  if (!document.getElementById('chatDrawer').classList.contains('open')) {
+    chatUnread++;
+    const u = document.getElementById('chatUnread');
+    u.textContent = chatUnread; u.classList.add('show');
+    const t = document.getElementById('chatToast');
+    t.textContent = isSys ? text : `${who}: ${text}`;
+    t.classList.add('show');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+}
+function submitChat(e) {
+  e.preventDefault();
+  const inp = document.getElementById('chatInput');
+  const msg = inp.value.trim(); if (!msg) return;
+  const nick = state.players[0]?.name || document.getElementById('inpNick').value || '나';
+  addChatMessage(nick, msg, false);
+  inp.value = '';
+}
+function sendQuickChat(msg) {
+  const nick = state.players[0]?.name || document.getElementById('inpNick').value || '나';
+  addChatMessage(nick, msg, false);
+}
+
+/* =========================================================
+   17. BOOTSTRAP
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => {
+  initLocalPlayers();
+  renderLobbyPlayers();
+  document.getElementById('ytTitle').textContent = `🎵 ${mySong.title}`;
+  addChatMessage('시스템', '다그닥 앙코르에 오신 걸 환영합니다! 채팅으로 친구들과 소통하세요.', true);
+});
+</script>
+</body>
+</html>
