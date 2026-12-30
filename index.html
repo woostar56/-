@@ -1682,8 +1682,17 @@
     return "silver";
   }
 
-  /* ==================== 4. GLOBAL STATE & FIREBASE (LAZY DYNAMIC IMPORT) ==================== */
-  const appId = typeof __app_id !== "undefined" ? __app_id : "dageudak-encore";
+  /* ==================== 4. GLOBAL STATE & FIREBASE (REALTIME DATABASE) ==================== */
+  const firebaseConfig = {
+    apiKey: "AIzaSyDJWvXXtZxQCcAalnvg3uPD271eQyq9w6I",
+    authDomain: "woostar-2c2f6.firebaseapp.com",
+    // ▼ Firebase 콘솔 Realtime Database 화면에 보이는 주소와 똑같아야 합니다.
+    databaseURL: "https://woostar-2c2f6-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "woostar-2c2f6",
+    storageBucket: "woostar-2c2f6.firebasestorage.app",
+    messagingSenderId: "403843856688",
+    appId: "1:403843856688:web:d740ef5c03f336cbdfb0f5"
+  };
   let fb = null; // { db, auth, uid, fns }
   let unsubRoom = null;
 
@@ -1743,41 +1752,60 @@
   const inviteCode = urlParams.get("room");
   if (inviteCode) $("joinCodeInput").value = inviteCode.toUpperCase().slice(0, 4);
 
-  async function initFirebase() {
+  function disableOnline(msg) {
     const pill = $("onlineStatusPill");
-    if (typeof __firebase_config === "undefined" || !__firebase_config) {
-      pill.textContent = "ℹ️ 로컬/혼자하기 전용 (Firebase 설정 없음)";
-      pill.className = "pill gold";
-      $("btnCreateRoom").disabled = true;
-      $("btnJoinRoom").disabled = true;
-      return;
-    }
+    pill.textContent = msg;
+    pill.className = "pill rose";
+    $("btnCreateRoom").disabled = true;
+    $("btnJoinRoom").disabled = true;
+  }
+  async function initFirebase() {
+    $("btnCreateRoom").disabled = true;
+    $("btnJoinRoom").disabled = true;
     try {
-      const [appMod, authMod, fsMod] = await Promise.all([
+      const [appMod, authMod, dbMod] = await Promise.all([
         import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
         import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
-        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js")
       ]);
-      const cfg = typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
-      const app = appMod.initializeApp(cfg);
+      const app = appMod.initializeApp(firebaseConfig);
       const auth = authMod.getAuth(app);
-      const db = fsMod.getFirestore(app);
-      if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-        await authMod.signInWithCustomToken(auth, __initial_auth_token);
-      } else {
-        await authMod.signInAnonymously(auth);
-      }
-      fb = { db, auth, uid: auth.currentUser?.uid, fns: fsMod };
-      pill.textContent = "🟢 온라인 연결됨 — 방 만들기/입장 가능";
-      pill.className = "pill green";
+      const db = dbMod.getDatabase(app);
+      // 탭마다 다른 플레이어가 되도록 설정 (한 PC에서 탭 2개로 테스트 가능)
+      await authMod.setPersistence(auth, authMod.browserSessionPersistence);
+      await authMod.signInAnonymously(auth);
+
+      const clean = (v) => JSON.parse(JSON.stringify(v));
+      const fns = {
+        setDoc: (r, data) => dbMod.set(r, clean(data)),
+        updateDoc: (r, upd) => {
+          const out = {};
+          Object.keys(upd).forEach((k) => { out[k.split(".").join("/")] = clean(upd[k]); });
+          return dbMod.update(r, out);
+        },
+        onSnapshot: (r, cb) => dbMod.onValue(r,
+          (s) => cb({ exists: () => s.exists(), data: () => s.val() }),
+          (e) => showToast("데이터베이스 연결 오류: " + e.message)),
+        deleteField: () => null,
+        get: dbMod.get,
+        remove: dbMod.remove,
+        runTransaction: dbMod.runTransaction,
+        ref: dbMod.ref
+      };
+      fb = { db, auth, uid: auth.currentUser.uid, fns };
+      $("onlineStatusPill").textContent = "🟢 온라인 연결됨 — 방 만들기/입장 가능";
+      $("onlineStatusPill").className = "pill green";
+      $("btnCreateRoom").disabled = false;
+      $("btnJoinRoom").disabled = false;
     } catch (err) {
-      pill.textContent = "⚠️ 온라인 연결 실패 — 로컬 모드를 이용해 주세요";
-      pill.className = "pill rose";
-      $("btnCreateRoom").disabled = true;
-      $("btnJoinRoom").disabled = true;
+      console.error(err);
+      disableOnline("⚠️ 온라인 연결 실패 (" + (err.code || err.message) + ")");
     }
   }
-  const getRoomRef = (code) => fb.fns.doc(fb.db, "artifacts", appId, "public", "data", "dageudak_rooms", code);
+  const getRoomRef = (code) => fb.fns.ref(fb.db, "dageudak_rooms/" + code);
+  const myPlayer = () =>
+    (state.mode === "online" && fb && state.players.find((p) => p.id === fb.uid)) ||
+    state.players.find((p) => p.isHuman) || state.players[0];
   const isHost = () => state.mode === "online" && fb && state.roomData && state.roomData.hostUid === fb.uid;
 
   /* ==================== 5. HORSE VECTOR RENDERER ==================== */
@@ -2698,7 +2726,7 @@
       };
     });
 
-    const firstHuman = state.players.find((p) => p.isHuman) || state.players[0];
+    const firstHuman = myPlayer();
     updateMyHorseBar(firstHuman);
     $("raceRoundBadge").textContent = `R${state.round}`;
     $("raceWeatherBadge").textContent = state.weather;
@@ -3151,7 +3179,7 @@
     });
 
     // Horses (depth sorted by y)
-    const firstHuman = state.players.find((p) => p.isHuman) || state.players[0];
+    const firstHuman = myPlayer();
     const renderList = state.racers.map((r) => {
       const pt = sampleStadium(r.progress, r.curLane * g.laneGap);
       return { r, x: pt.x, y: pt.y, facing: pt.facing };
@@ -3236,7 +3264,7 @@
   function renderRaceSideUI() {
     $("raceTimerBadge").textContent = `${state.raceTime.toFixed(1)}s`;
     const ranked = state.racers.slice().sort((a, b) => (a.finishTime || 999) - (b.finishTime || 999) || b.progress - a.progress);
-    const firstHuman = state.players.find((p) => p.isHuman) || state.players[0];
+    const firstHuman = myPlayer();
     $("raceRankList").innerHTML = ranked.map((r, i) => `
       <div class="rank-row ${firstHuman && r.id === firstHuman.id ? "me" : ""}">
         <div style="display:flex;align-items:center;gap:6px;min-width:0;">
@@ -3291,9 +3319,11 @@
     state.lastWinnerId = winner.id;
     state.lastWinnerSong = winner.song || SYNTH_SONGS[0];
     AudioPlayer.sfx("win");
-    showLiveBanner(winner);
-    // Automatically start winner's song!
-    AudioPlayer.playSong(state.lastWinnerSong);
+    if (state.mode !== "online") {
+      showLiveBanner(winner);
+      // Automatically start winner's song!
+      AudioPlayer.playSong(state.lastWinnerSong);
+    }
 
     const champion = state.players.find((p) => (p.wins || 0) >= state.winTarget);
     if (state.mode === "online") {
@@ -3307,7 +3337,7 @@
     state.phase = "RESULT";
     updateHeader();
     showScreen("resultScreen");
-    const firstHuman = state.players.find((p) => p.isHuman) || state.players[0];
+    const firstHuman = myPlayer();
     updateMyHorseBar(firstHuman);
     $("resultHeading").textContent = champion
       ? `👑 최종 우승: ${champion.name} (${champion.horse.name})!`
@@ -3339,7 +3369,7 @@
     }
   }
 
-  /* ==================== 11. ONLINE MULTIPLAYER (FIRESTORE) ==================== */
+  /* ==================== 11. ONLINE MULTIPLAYER (REALTIME DATABASE) ==================== */
   function genCode() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     return Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
@@ -3377,28 +3407,25 @@
     if (code.length !== 4) { showOnlineErr("4자리 방 코드를 입력해 주세요."); return; }
     const nick = ($("onlineNick").value.trim() || "친구").slice(0, 8);
     safeSet("da_nick", nick);
-    const ref = getRoomRef(code);
     try {
-      await fb.fns.runTransaction(fb.db, async (tx) => {
-        const snap = await tx.get(ref);
-        if (!snap.exists()) throw new Error("존재하지 않는 방 코드입니다.");
-        const d = snap.data();
-        if (d.phase !== "LOBBY") throw new Error("이미 시작된 게임입니다.");
-        const pMap = d.players || {};
-        if (!pMap[fb.uid]) {
-          const humans = Object.values(pMap).filter((p) => !p.isBot);
-          if (humans.length >= 4) throw new Error("방이 가득 찼습니다 (최대 4인).");
-          const used = new Set(Object.values(pMap).map((p) => p.slot));
-          let slot = 0; while (used.has(slot) && slot < 4) slot++;
-          tx.update(ref, {
-            [`players.${fb.uid}`]: {
-              uid: fb.uid, name: nick, slot, isHost: false, isBot: false,
-              ready: false, wins: 0, lastRank: 0, horseId: null, stats: null,
-              song: null, augments: []
-            }
-          });
+      const snap = await fb.fns.get(getRoomRef(code));
+      if (!snap.exists() || !snap.val().players) throw new Error("존재하지 않는 방 코드입니다.");
+      if (snap.val().phase !== "LOBBY") throw new Error("이미 시작된 게임입니다.");
+      const res = await fb.fns.runTransaction(fb.fns.ref(fb.db, `dageudak_rooms/${code}/players`), (cur) => {
+        const pMap = cur || {};
+        if (pMap[fb.uid]) return pMap;
+        const list = Object.values(pMap);
+        if (list.filter((p) => !p.isBot).length >= 4) return;
+        const used = new Set(list.map((p) => p.slot));
+        let slot = 0; while (used.has(slot) && slot < 4) slot++;
+        if (slot >= 4) { // 남은 자리가 AI뿐이면 AI 자리를 넘겨받음
+          const bot = list.find((p) => p.isBot);
+          slot = bot.slot; delete pMap[bot.uid];
         }
+        pMap[fb.uid] = { uid: fb.uid, name: nick, slot, isHost: false, isBot: false, ready: false, wins: 0, lastRank: 0 };
+        return pMap;
       });
+      if (!res.committed) throw new Error("방이 가득 찼습니다 (최대 4인).");
       enterOnlineRoom(code);
     } catch (e) { showOnlineErr(e.message || "입장 실패"); }
   };
@@ -3417,6 +3444,7 @@
     });
   }
 
+  let hostGuardId = null;
   async function leaveOnlineRoom(silent = false) {
     if (unsubRoom) { unsubRoom(); unsubRoom = null; }
     clearInterval(state.phaseTimerId);
@@ -3430,9 +3458,11 @@
           upd.hostUid = others[0].uid;
           upd[`players.${others[0].uid}.isHost`] = true;
         }
-        await fb.fns.updateDoc(ref, upd);
+        if (others.length) await fb.fns.updateDoc(ref, upd);
+        else await fb.fns.remove(ref);
       } catch (_) {}
     }
+    clearTimeout(hostGuardId);
     state.mode = "local"; state.roomCode = null; state.roomData = null; state.phase = "TITLE";
     $("myHorseBar").classList.add("hidden"); $("liveBanner").classList.add("hidden");
     updateHeader(); showScreen("titleScreen");
@@ -3482,7 +3512,7 @@
         }
       }
     }
-    Object.values(pMap).forEach((p) => { if (!p.isBot) { p.ready = false; p.wins = 0; p.lastRank = 0; p.augments = []; } });
+    Object.values(pMap).forEach((p) => { p.ready = !!p.isBot; p.wins = 0; p.lastRank = 0; p.augments = []; p.horseId = null; p.stats = null; });
     const terrains = d.shuffleTerr ? shuffle(["flat","uphill","swamp","downhill"]) : ["flat","uphill","swamp","downhill"];
     await fb.fns.updateDoc(getRoomRef(state.roomCode), {
       players: pMap, phase: "PICK", round: 1, terrains, weather: "맑음", phaseEndAt: Date.now() + 45000
@@ -3516,6 +3546,10 @@
     updateHeader();
 
     if (d.phase === "LOBBY") {
+      state.phase = "LOBBY"; state.lastPhaseKey = "";
+      clearInterval(state.phaseTimerId); clearTimeout(hostGuardId); cancelAnimationFrame(state.rafId);
+      $("myHorseBar").classList.add("hidden"); $("liveBanner").classList.add("hidden");
+      updateHeader();
       showScreen("lobbyScreen");
       $("lobbyCode").textContent = d.code;
       $("lobbyHostControls").classList.toggle("hidden", !isHost());
@@ -3544,14 +3578,20 @@
     }
 
     const key = `${d.phase}_${d.round}_${d.phaseEndAt || 0}`;
-    if (key === state.lastPhaseKey) return;
+    if (key === state.lastPhaseKey) { scheduleHostGuard(d); return; }
     state.lastPhaseKey = key;
+    clearInterval(state.phaseTimerId);
+    closeModal();
+    $("btnConfirmPick").disabled = false;
+    scheduleHostGuard(d);
 
     const me = state.players.find((p) => p.id === fb.uid);
     if (d.phase === "PICK" && me) {
       if (me.ready) { showScreen("pickScreen"); $("pickWaitList").innerHTML = `<span class="pill green">선택 완료! 다른 친구를 기다리는 중...</span>`; return; }
       openPickForPlayer(me, async (horse, song) => {
         const cleanSong = song.kind === "file" ? SYNTH_SONGS[0] : song;
+        $("btnConfirmPick").disabled = true;
+        $("pickWaitList").innerHTML = `<span class="pill green">선택 완료! 다른 친구를 기다리는 중...</span>`;
         await fb.fns.updateDoc(getRoomRef(state.roomCode), {
           [`players.${fb.uid}.horseId`]: horse.id,
           [`players.${fb.uid}.stats`]: { spd:horse.spd, acc:horse.acc, sta:horse.sta, pwr:horse.pwr, gut:horse.gut },
@@ -3559,20 +3599,28 @@
           [`players.${fb.uid}.ready`]: true
         });
       });
-      startOnlineCountdown("pickTimerPill", d.phaseEndAt, () => { if (!me.ready) $("btnConfirmPick").click(); });
+      startOnlineCountdown("pickTimerPill", d.phaseEndAt, () => { if (!$("btnConfirmPick").disabled) $("btnConfirmPick").click(); });
     } else if (d.phase === "AUGMENT" && me) {
       if (me.ready) { showScreen("prepScreen"); $("prepContent").innerHTML = `<div style="text-align:center;padding:24px;">⏳ 다른 친구들이 증강을 고르는 중...</div>`; return; }
       openAugmentPrep(me, d.augTier || "silver", async (aug) => {
         const ids = [...(d.players[fb.uid].augments || []), aug.id];
+        $("prepContent").innerHTML = `<div style="text-align:center;padding:24px;">⏳ 다른 친구들이 증강을 고르는 중...</div>`;
         await fb.fns.updateDoc(getRoomRef(state.roomCode), { [`players.${fb.uid}.augments`]: ids, [`players.${fb.uid}.ready`]: true });
       });
-      startOnlineCountdown("prepTimerPill", d.phaseEndAt, () => { const btn = $("prepContent").querySelector(".aug-card"); if (btn && !me.ready) btn.click(); });
+      startOnlineCountdown("prepTimerPill", d.phaseEndAt, () => { const btn = $("prepContent").querySelector(".aug-card"); if (btn) btn.click(); });
     } else if (d.phase === "TRAIN" && me) {
       if (me.ready) { showScreen("prepScreen"); $("prepContent").innerHTML = `<div style="text-align:center;padding:24px;">⏳ 다른 친구들이 훈련 중...</div>`; return; }
       openTrainingPrep(me, async (add) => {
         const st = { ...me.stats };
         Object.keys(add).forEach((k) => st[k] += add[k] * 4);
+        $("prepContent").innerHTML = `<div style="text-align:center;padding:24px;">⏳ 다른 친구들이 훈련 중...</div>`;
         await fb.fns.updateDoc(getRoomRef(state.roomCode), { [`players.${fb.uid}.stats`]: st, [`players.${fb.uid}.ready`]: true });
+      });
+      startOnlineCountdown("prepTimerPill", d.phaseEndAt, () => {
+        // 시간 초과: 남은 포인트를 순서대로 자동 투자
+        const keys = ["spd","acc","sta","pwr","gut"];
+        for (let i = 0; i < 5; i++) { const b = $("prepContent").querySelector(`[data-tr="${keys[i % 5]}"]`); if (b && !b.disabled) b.click(); }
+        const done = $("btnDoneTrain"); if (done && !done.disabled) done.click();
       });
     } else if (d.phase === "RACE") {
       startRace(d.raceSeed || 12345);
@@ -3581,6 +3629,11 @@
       const rankObjs = lr.rows.map((row) => ({ p: state.players.find((p) => p.id === row.id) || state.players[0], laneNum: row.laneNum, finishTime: row.finishTime }));
       const w = state.players.find((p) => p.id === lr.winnerId) || state.players[0];
       const ch = lr.championId ? state.players.find((p) => p.id === lr.championId) : null;
+      cancelAnimationFrame(state.rafId);
+      state.lastWinnerId = w.id;
+      state.lastWinnerSong = w.song || SYNTH_SONGS[0];
+      showLiveBanner(w);
+      AudioPlayer.playSong(state.lastWinnerSong);
       openResultScreen(rankObjs, w, ch);
       $("resultActionWrap").innerHTML = isHost()
         ? `<button class="btn-primary" id="btnOnlineNext">${ch ? "대기실로 복귀" : "다음 라운드 →"}</button>`
@@ -3591,13 +3644,32 @@
     }
   }
 
+  // 누군가 응답이 없어도 제한 시간 6초 뒤 방장이 다음 단계로 진행
+  function scheduleHostGuard(d) {
+    clearTimeout(hostGuardId);
+    if (!isHost() || !["PICK","AUGMENT","TRAIN"].includes(d.phase)) return;
+    const wait = Math.max(0, (d.phaseEndAt || 0) - Date.now()) + 6000;
+    hostGuardId = setTimeout(() => {
+      const now = state.roomData;
+      if (now && now.phase === d.phase && now.round === d.round && isHost()) hostAdvanceOnline(now);
+    }, wait);
+  }
+
   async function hostAdvanceOnline(d) {
     const ref = getRoomRef(state.roomCode);
     const upd = {};
     const list = Object.values(d.players || {});
     if (d.phase === "PICK") {
       const aug = isAugmentRound(d.round);
-      list.forEach((p) => { upd[`players.${p.uid}.ready`] = false; });
+      list.forEach((p) => {
+        upd[`players.${p.uid}.ready`] = false;
+        if (!p.horseId) {
+          const h = HORSES[Math.floor(Math.random() * HORSES.length)];
+          upd[`players.${p.uid}.horseId`] = h.id;
+          upd[`players.${p.uid}.stats`] = { spd:h.spd, acc:h.acc, sta:h.sta, pwr:h.pwr, gut:h.gut };
+          upd[`players.${p.uid}.song`] = YT_SONGS[Math.floor(Math.random() * YT_SONGS.length)];
+        }
+      });
       upd.phase = aug ? "AUGMENT" : "TRAIN";
       if (aug) upd.augTier = rollUnifiedTier(d.round);
       upd.phaseEndAt = Date.now() + 35000;
@@ -3638,13 +3710,16 @@
       }
     };
     ranking.forEach((r, idx) => {
+      const p = state.players.find((x) => x.id === r.id);
+      if (!p) return;
       upd[`players.${r.id}.lastRank`] = idx + 1;
-      if (idx === 0) upd[`players.${r.id}.wins`] = (r.p.wins || 0);
+      if (idx === 0) upd[`players.${r.id}.wins`] = (p.wins || 0);
     });
     await fb.fns.updateDoc(getRoomRef(state.roomCode), upd).catch(() => {});
   }
 
   /* ==================== 12. BOOT ==================== */
+  if (inviteCode) $("tabOnline").click();
   initFirebase();
 })();
 </script>
